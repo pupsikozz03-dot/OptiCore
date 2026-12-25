@@ -111,8 +111,8 @@
             </Border>
 
             <!-- Tab Content Area -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="28,0,28,24">
-                <Grid>
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0">
+                <Grid Margin="28,0,18,28">
                     <!-- PANEL: DASHBOARD -->
                     <StackPanel x:Name="PanelDashboard" Visibility="Visible">
                         <UniformGrid Columns="2" Margin="0,0,0,10">
@@ -405,7 +405,7 @@
             </ScrollViewer>
 
             <!-- Sticky Action Bar & Status Bar -->
-            <Border Grid.Row="3" Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="0,1,0,0" Padding="24,10">
+            <Border Grid.Row="3" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="28,10">
                 <DockPanel LastChildFill="True">
                     <StackPanel x:Name="ActionButtonsGroup" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
                         <CheckBox x:Name="ChkAutoBackup" IsChecked="True" Content="Бэкап реестра" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0" Cursor="Hand"/>
