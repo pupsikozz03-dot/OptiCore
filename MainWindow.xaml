@@ -111,7 +111,7 @@
                 <Grid>
                     <!-- PANEL: DASHBOARD -->
                     <StackPanel x:Name="PanelDashboard" Visibility="Visible">
-                        <UniformGrid Columns="4" Margin="0,0,0,24">
+                        <UniformGrid Columns="2" Margin="0,0,0,10">
                             <!-- CPU -->
                             <Border Style="{StaticResource CardBorder}" Margin="0,0,10,0">
                                 <StackPanel>
@@ -119,47 +119,46 @@
                                         <TextBlock Text="Процессор (CPU)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="TxtCpuVal" Text="--%" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/>
                                     </DockPanel>
-                                    <ProgressBar x:Name="BarCpu" Height="7" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
+                                    <ProgressBar x:Name="BarCpu" Height="8" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
                                     <TextBlock x:Name="TxtCpuMeta" Text="--" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
                                 </StackPanel>
                             </Border>
 
                             <!-- RAM -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,10,0">
+                            <Border Style="{StaticResource CardBorder}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">
                                         <TextBlock Text="Память (RAM)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="TxtRamVal" Text="--%" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/>
                                     </DockPanel>
-                                    <ProgressBar x:Name="BarRam" Height="7" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
+                                    <ProgressBar x:Name="BarRam" Height="8" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
                                     <TextBlock x:Name="TxtRamMeta" Text="--" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Border>
-
-                            <!-- DISK C -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,10,0">
-                                <StackPanel>
-                                    <DockPanel Margin="0,0,0,8">
-                                        <TextBlock Text="Диск C: (Система)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                        <TextBlock x:Name="TxtDiskCVal" Text="--%" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                    </DockPanel>
-                                    <ProgressBar x:Name="BarDiskC" Height="7" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
-                                    <TextBlock x:Name="TxtDiskCMeta" Text="--" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- DISK F -->
-                            <Border Style="{StaticResource CardBorder}">
-                                <StackPanel>
-                                    <DockPanel Margin="0,0,0,8">
-                                        <TextBlock Text="Диск F: (Проекты)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                        <TextBlock x:Name="TxtDiskFVal" Text="--%" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                    </DockPanel>
-                                    <ProgressBar x:Name="BarDiskF" Height="7" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
-                                    <TextBlock x:Name="TxtDiskFMeta" Text="--" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
-                                </StackPanel>
-                            </Border>
                         </UniformGrid>
+
+                        <!-- Dynamic Local Disks -->
+                        <ItemsControl x:Name="DisksList" Margin="0,0,0,22">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,8">
+                                                <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <TextBlock Text="{Binding PercentText}" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                            </DockPanel>
+                                            <ProgressBar Height="8" Maximum="100" Value="{Binding Percent}" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
+                                            <TextBlock Text="{Binding MetaText}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
                         <TextBlock Text="Быстрые пресеты оптимизации" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,4"/>
                         <TextBlock Text="Нажмите «Применить профиль» для мгновенной настройки или «Выбрать вручную» для просмотра твиков." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>

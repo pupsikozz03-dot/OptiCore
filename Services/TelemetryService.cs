@@ -23,11 +23,14 @@ public sealed class HardwareSummary
 public sealed class DiskMetric
 {
     public string Drive { get; init; } = "";
+    public string Label { get; init; } = "";
     public bool Exists { get; init; }
     public double TotalGb { get; init; }
     public double UsedGb { get; init; }
     public double FreeGb { get; init; }
     public double Percent { get; init; }
+    public string PercentText => $"{Percent:0.#}%";
+    public string MetaText => $"Свободно {FreeGb:0.##} из {TotalGb:0.##} ГБ";
 }
 
 public sealed class LiveMetrics
@@ -37,8 +40,7 @@ public sealed class LiveMetrics
     public double RamUsedGb { get; init; }
     public double RamFreeGb { get; init; }
     public int RamPercent { get; init; }
-    public DiskMetric DiskC { get; init; } = new();
-    public DiskMetric DiskF { get; init; } = new();
+    public List<DiskMetric> Disks { get; init; } = [];
     public bool IsAdmin { get; init; }
 }
 
@@ -185,31 +187,31 @@ public static class TelemetryService
         return "Balanced";
     }
 
-    public static DiskMetric GetDiskMetric(string driveLetter)
+    public static List<DiskMetric> GetFixedDisks()
     {
-        try
+        var list = new List<DiskMetric>();
+        string sysRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+        foreach (var di in DriveInfo.GetDrives())
         {
-            var di = new DriveInfo(driveLetter);
-            if (!di.IsReady)
-                return new DiskMetric { Drive = driveLetter, Exists = false };
+            if (di.DriveType != DriveType.Fixed || !di.IsReady) continue;
             double total = Math.Round(di.TotalSize / (1024.0 * 1024 * 1024), 2);
             double free = Math.Round(di.AvailableFreeSpace / (1024.0 * 1024 * 1024), 2);
             double used = Math.Round(total - free, 2);
             double pct = total > 0 ? Math.Round(used / total * 100.0, 1) : 0;
-            return new DiskMetric
+            string letter = di.Name.TrimEnd('\\');
+            bool isSys = string.Equals(di.Name, sysRoot, StringComparison.OrdinalIgnoreCase);
+            list.Add(new DiskMetric
             {
-                Drive = driveLetter,
+                Drive = letter,
+                Label = isSys ? $"Диск {letter} (Система)" : $"Диск {letter}",
                 Exists = true,
                 TotalGb = total,
                 UsedGb = used,
                 FreeGb = free,
                 Percent = pct,
-            };
+            });
         }
-        catch
-        {
-            return new DiskMetric { Drive = driveLetter, Exists = false };
-        }
+        return list;
     }
 
     public static LiveMetrics GetLiveMetrics()
@@ -227,8 +229,7 @@ public static class TelemetryService
             RamUsedGb = usedGb,
             RamFreeGb = freeGb,
             RamPercent = (int)mem.dwMemoryLoad,
-            DiskC = GetDiskMetric("C"),
-            DiskF = GetDiskMetric("F"),
+            Disks = GetFixedDisks(),
             IsAdmin = IsAdmin(),
         };
     }

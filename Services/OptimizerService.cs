@@ -121,12 +121,7 @@ public sealed class ExecutionBatchResult
 public static class OptimizerService
 {
     private static readonly string BaseDir = AppDomain.CurrentDomain.BaseDirectory;
-    public static readonly string BackupDir = Path.Combine(
-        Directory.Exists(Path.Combine(BaseDir, "backups")) || File.Exists(Path.Combine(BaseDir, "OptiCore.csproj"))
-            ? BaseDir
-            : @"F:\OptiCore",
-        "backups"
-    );
+    public static readonly string BackupDir = Path.Combine(BaseDir, "backups");
     private static readonly string HistoryPath = Path.Combine(BackupDir, "history.json");
 
     [DllImport("psapi.dll", SetLastError = true)]
@@ -273,8 +268,8 @@ public static class OptimizerService
             {
                 Id = "disable_hibernation",
                 Category = "system",
-                Title = "Отключить гибернацию (освободить ГБ на C:)",
-                Description = "Удаляет файл hiberfil.sys и отключает гибернацию, освобождая несколько гигабайт на диске C:.",
+                Title = "Отключить гибернацию (освободить место на диске)",
+                Description = "Удаляет файл hiberfil.sys и отключает гибернацию, освобождая несколько гигабайт на системном диске.",
                 Risk = "safe",
                 RequiresAdmin = true,
                 RequiresReboot = true,
@@ -288,7 +283,7 @@ public static class OptimizerService
                     var (c, _, _) = RunCmd("powercfg", "-h on");
                     return (c == 0, c == 0 ? "Гибернация включена" : "Требуются права администратора");
                 },
-                CheckFn = () => !File.Exists(@"C:\hiberfil.sys")
+                CheckFn = () => !File.Exists(Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "hiberfil.sys"))
             },
             new()
             {
@@ -831,14 +826,20 @@ public static class OptimizerService
     }
 
     // --- Cleanup ---
-    public static List<CleanupTarget> CreateCleanupTargets() =>
-    [
-        new() { Id = "user_temp", Title = "Временные файлы пользователя (%TEMP%)", FolderPath = Path.GetTempPath(), Pattern = "*", RequiresAdmin = false },
-        new() { Id = "win_temp", Title = "Системный Temp (C:\\Windows\\Temp)", FolderPath = @"C:\Windows\Temp", Pattern = "*", RequiresAdmin = true },
-        new() { Id = "wu_cache", Title = "Кэш обновлений Windows (SoftwareDistribution)", FolderPath = @"C:\Windows\SoftwareDistribution\Download", Pattern = "*", RequiresAdmin = true },
-        new() { Id = "thumb_cache", Title = "Кэш эскизов проводника (thumbcache)", FolderPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Windows\Explorer"), Pattern = "thumbcache_*.db", RequiresAdmin = false },
-        new() { Id = "wer_reports", Title = "Отчёты об ошибках Windows (WER)", FolderPath = @"C:\ProgramData\Microsoft\Windows\WER\ReportQueue", Pattern = "*", RequiresAdmin = true },
-    ];
+    public static List<CleanupTarget> CreateCleanupTargets()
+    {
+        string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return
+        [
+            new() { Id = "user_temp", Title = "Временные файлы пользователя (%TEMP%)", FolderPath = Path.GetTempPath(), Pattern = "*", RequiresAdmin = false },
+            new() { Id = "win_temp", Title = "Системный Temp (Windows\\Temp)", FolderPath = Path.Combine(winDir, "Temp"), Pattern = "*", RequiresAdmin = true },
+            new() { Id = "wu_cache", Title = "Кэш обновлений Windows (SoftwareDistribution)", FolderPath = Path.Combine(winDir, @"SoftwareDistribution\Download"), Pattern = "*", RequiresAdmin = true },
+            new() { Id = "thumb_cache", Title = "Кэш эскизов проводника (thumbcache)", FolderPath = Path.Combine(localAppData, @"Microsoft\Windows\Explorer"), Pattern = "thumbcache_*.db", RequiresAdmin = false },
+            new() { Id = "wer_reports", Title = "Отчёты об ошибках Windows (WER)", FolderPath = Path.Combine(progData, @"Microsoft\Windows\WER\ReportQueue"), Pattern = "*", RequiresAdmin = true },
+        ];
+    }
 
     public static void ScanCleanupTargets(IEnumerable<CleanupTarget> targets)
     {
@@ -1018,7 +1019,7 @@ public static class OptimizerService
         var (c, o, e) = RunPs("Checkpoint-Computer -Description 'OptiCore Backup' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop", 60000);
         return c == 0
             ? (true, "Точка восстановления Windows успешно создана")
-            : (false, string.IsNullOrWhiteSpace(e) ? "Нужны права администратора и включённая защита диска C:" : e);
+            : (false, string.IsNullOrWhiteSpace(e) ? "Нужны права администратора и включённая защита системного диска" : e);
     }
 
     public static List<HistoryEntry> GetHistory()

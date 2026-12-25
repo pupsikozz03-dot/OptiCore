@@ -99,19 +99,7 @@ public partial class MainWindow : Window
         SetBar(BarRam, m.RamPercent);
         TxtRamMeta.Text = $"{m.RamUsedGb:0.##} / {m.RamTotalGb:0.##} ГБ (свободно {m.RamFreeGb:0.##} ГБ)";
 
-        if (m.DiskC.Exists)
-        {
-            TxtDiskCVal.Text = $"{m.DiskC.Percent}%";
-            SetBar(BarDiskC, m.DiskC.Percent);
-            TxtDiskCMeta.Text = $"Свободно {m.DiskC.FreeGb:0.##} из {m.DiskC.TotalGb:0.##} ГБ";
-        }
-
-        if (m.DiskF.Exists)
-        {
-            TxtDiskFVal.Text = $"{m.DiskF.Percent}%";
-            SetBar(BarDiskF, m.DiskF.Percent);
-            TxtDiskFMeta.Text = $"Свободно {m.DiskF.FreeGb:0.##} из {m.DiskF.TotalGb:0.##} ГБ";
-        }
+        DisksList.ItemsSource = m.Disks;
     }
 
     private static readonly IEasingFunction SmoothEase = new QuarticEase { EasingMode = EasingMode.EaseOut };
