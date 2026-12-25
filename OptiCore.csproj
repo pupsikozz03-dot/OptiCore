@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>OptiCore</AssemblyName>
+    <RootNamespace>OptiCore</RootNamespace>
+    <ApplicationIcon>Assets\opticore.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Fonts\Rubik.ttf" />
+    <Resource Include="Assets\opticore.ico" />
+    <Resource Include="Assets\opticore_icon.png" />
+  </ItemGroup>
+
+</Project>

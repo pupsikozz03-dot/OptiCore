@@ -1,0 +1,567 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using OptiCore.Services;
+
+namespace OptiCore;
+
+public partial class MainWindow : Window
+{
+    private readonly List<TweakItem> _allTweaks;
+    private readonly List<PresetSpec> _presets;
+    private readonly List<CleanupTarget> _cleanupTargets;
+    private readonly DispatcherTimer _metricsTimer;
+    private string _activeCategory = "all";
+    private bool _pendingReboot;
+    private bool _suppressCheckReorder;
+    private bool _staggerTweaksOnLoad = true;
+    private string? _movedTweakId;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new WindowInteropHelper(this).Handle;
+        int useDark = 1;
+        if (DwmSetWindowAttribute(hwnd, 20, ref useDark, sizeof(int)) != 0)
+            DwmSetWindowAttribute(hwnd, 19, ref useDark, sizeof(int)); // Older Win10 builds
+        int captionColor = 0x000C0B0D; // COLORREF (BGR) for #0D0B0C (Win11+)
+        DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
+    }
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        _allTweaks = OptimizerService.CreateTweaks();
+        _presets = OptimizerService.GetPresets();
+        _cleanupTargets = OptimizerService.CreateCleanupTargets();
+
+        PresetsList.ItemsSource = _presets;
+        CleanupList.ItemsSource = _cleanupTargets;
+
+        _metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _metricsTimer.Tick += (_, _) => RefreshLiveMetrics();
+
+        Loaded += MainWindow_Loaded;
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        var hw = await Task.Run(TelemetryService.GetHardwareSummary);
+        HwSubtitleText.Text = $"{hw.OsName} • {hw.CpuName} ({hw.CpuCores} ядер) • {hw.GpuName} • Питание: {hw.PowerPlan}";
+        TxtCpuMeta.Text = $"{hw.CpuCores} логических потоков";
+        UpdateAdminBadge(hw.IsAdmin);
+
+        RefreshLiveMetrics();
+        _metricsTimer.Start();
+        ApplyTweakFilter();
+        LoadStartup();
+        LoadHistory();
+    }
+
+    private void UpdateAdminBadge(bool isAdmin)
+    {
+        if (isAdmin)
+        {
+            AdminBadgeText.Text = "Администратор (полный доступ)";
+            AdminBadgeText.Foreground = (Brush)FindResource("SuccessBrush");
+            AdminBadgeBorder.Background = (Brush)FindResource("SuccessDimBrush");
+            BtnRelaunchAdmin.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            AdminBadgeText.Text = "Обычный пользователь";
+            AdminBadgeText.Foreground = (Brush)FindResource("WarnBrush");
+            AdminBadgeBorder.Background = (Brush)FindResource("WarnDimBrush");
+            BtnRelaunchAdmin.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void RefreshLiveMetrics()
+    {
+        var m = TelemetryService.GetLiveMetrics();
+        TxtCpuVal.Text = $"{m.CpuPercent}%";
+        SetBar(BarCpu, m.CpuPercent);
+
+        TxtRamVal.Text = $"{m.RamPercent}%";
+        SetBar(BarRam, m.RamPercent);
+        TxtRamMeta.Text = $"{m.RamUsedGb:0.##} / {m.RamTotalGb:0.##} ГБ (свободно {m.RamFreeGb:0.##} ГБ)";
+
+        if (m.DiskC.Exists)
+        {
+            TxtDiskCVal.Text = $"{m.DiskC.Percent}%";
+            SetBar(BarDiskC, m.DiskC.Percent);
+            TxtDiskCMeta.Text = $"Свободно {m.DiskC.FreeGb:0.##} из {m.DiskC.TotalGb:0.##} ГБ";
+        }
+
+        if (m.DiskF.Exists)
+        {
+            TxtDiskFVal.Text = $"{m.DiskF.Percent}%";
+            SetBar(BarDiskF, m.DiskF.Percent);
+            TxtDiskFMeta.Text = $"Свободно {m.DiskF.FreeGb:0.##} из {m.DiskF.TotalGb:0.##} ГБ";
+        }
+    }
+
+    private static readonly IEasingFunction SmoothEase = new QuarticEase { EasingMode = EasingMode.EaseOut };
+
+    private static void AnimateElementIn(FrameworkElement el, double fromY = 14, int durationMs = 280, int delayMs = 0, double fromOpacity = 0)
+    {
+        if (el.RenderTransform is not TranslateTransform tt)
+        {
+            tt = new TranslateTransform();
+            el.RenderTransform = tt;
+        }
+        el.Opacity = fromOpacity;
+        tt.Y = fromY;
+
+        var begin = TimeSpan.FromMilliseconds(delayMs);
+        var dur = TimeSpan.FromMilliseconds(durationMs);
+        var fade = new DoubleAnimation(fromOpacity, 1, dur) { BeginTime = begin, EasingFunction = SmoothEase };
+        var slide = new DoubleAnimation(fromY, 0, dur) { BeginTime = begin, EasingFunction = SmoothEase };
+        el.BeginAnimation(OpacityProperty, fade);
+        tt.BeginAnimation(TranslateTransform.YProperty, slide);
+    }
+
+    private void SetBar(ProgressBar bar, double pct)
+    {
+        double target = Math.Clamp(pct, 0, 100);
+        var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(360)) { EasingFunction = SmoothEase };
+        bar.BeginAnimation(ProgressBar.ValueProperty, anim);
+
+        if (pct >= 85) bar.Foreground = (Brush)FindResource("DangerBrush");
+        else if (pct >= 70) bar.Foreground = (Brush)FindResource("WarnBrush");
+        else bar.Foreground = (Brush)FindResource("AccentBrush");
+    }
+
+    private void SetStatus(string text)
+    {
+        StatusMessageText.Text = text;
+    }
+
+    private void ShowRebootBannerIfNeeded(ExecutionBatchResult res)
+    {
+        if (!res.RebootRequired) return;
+        _pendingReboot = true;
+        string list = string.Join(", ", res.RebootReasons.Distinct().Take(4));
+        RebootReasonText.Text = $"Изменения ({list}) полностью вступят в силу после перезагрузки Windows.";
+        if (RebootBanner.Visibility != Visibility.Visible)
+        {
+            RebootBanner.Visibility = Visibility.Visible;
+            AnimateElementIn(RebootBanner, fromY: -10, durationMs: 240);
+        }
+    }
+
+    // --- Navigation ---
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || sender is not RadioButton rb) return;
+        string tag = rb.Tag?.ToString() ?? "dashboard";
+
+        var map = new Dictionary<string, FrameworkElement>
+        {
+            ["dashboard"] = PanelDashboard,
+            ["tweaks"] = PanelTweaks,
+            ["cleanup"] = PanelCleanup,
+            ["startup"] = PanelStartup,
+            ["history"] = PanelHistory,
+        };
+
+        foreach (var (key, panel) in map)
+        {
+            if (key == tag)
+            {
+                if (panel.Visibility != Visibility.Visible)
+                {
+                    panel.Visibility = Visibility.Visible;
+                    AnimateElementIn(panel, fromY: 16, durationMs: 280);
+                    if (key == "tweaks") ApplyTweakFilter(animateStagger: true);
+                }
+            }
+            else
+            {
+                panel.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        PageTitleText.Text = tag switch
+        {
+            "tweaks" => "Твики оптимизации Windows",
+            "cleanup" => "Очистка диска и освобождение ОЗУ",
+            "startup" => "Менеджер автозагрузки",
+            "history" => "Бэкап и журнал операций",
+            _ => "Обзор системы и быстрые пресеты"
+        };
+
+        if (tag == "cleanup") _ = RescanCleanupAsync();
+        if (tag == "startup") LoadStartup();
+        if (tag == "history") LoadHistory();
+    }
+
+    // --- Tweaks & Presets ---
+    private void ApplyTweakFilter(bool animateStagger = true, string? movedId = null)
+    {
+        if (!IsLoaded) return;
+        _staggerTweaksOnLoad = animateStagger;
+        _movedTweakId = movedId;
+
+        string q = TxtTweakSearch.Text.Trim();
+        var filtered = _allTweaks
+            .Where(t =>
+                (_activeCategory == "all" || t.Category == _activeCategory) &&
+                (string.IsNullOrEmpty(q) ||
+                 t.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                 t.Description.Contains(q, StringComparison.OrdinalIgnoreCase))
+            )
+            .OrderByDescending(t => t.IsSelected)
+            .ToList();
+
+        TweaksList.ItemsSource = filtered;
+        UpdateSelectionBar();
+    }
+
+    private static void StaggerCard(object sender, ItemsControl owner)
+    {
+        if (sender is not Border card) return;
+        var parent = VisualTreeHelper.GetParent(card);
+        int idx = parent != null ? owner.ItemContainerGenerator.IndexFromContainer(parent) : 0;
+        if (idx < 0) idx = 0;
+        int delay = Math.Min(idx, 14) * 35;
+        AnimateElementIn(card, fromY: 16, durationMs: 260, delayMs: delay, fromOpacity: 0);
+    }
+
+    private void PresetCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, PresetsList);
+    private void CleanupCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, CleanupList);
+    private void StartupCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, StartupList);
+    private void HistoryCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, HistoryList);
+
+    private void BtnRestartExplorer_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, msg) = OptimizerService.RestartExplorer();
+        SetStatus(ok ? msg : $"Ошибка: {msg}");
+    }
+
+    private async void BtnFlushDnsQuick_Click(object sender, RoutedEventArgs e)
+    {
+        var dns = _allTweaks.FirstOrDefault(t => t.Id == "flush_dns");
+        if (dns == null) return;
+        var res = await Task.Run(() => OptimizerService.ExecuteTweaks([dns], revert: false, createBackup: false));
+        SetStatus(res.Succeeded > 0 ? "DNS-кэш Windows очищен." : "Не удалось очистить DNS-кэш.");
+    }
+
+    private void BtnCopySysInfo_Click(object sender, RoutedEventArgs e)
+    {
+        Clipboard.SetText(HwSubtitleText.Text);
+        SetStatus("Конфигурация ПК скопирована в буфер обмена.");
+    }
+
+    private void BtnOpenBackups_Click(object sender, RoutedEventArgs e)
+    {
+        System.IO.Directory.CreateDirectory(OptimizerService.BackupDir);
+        Process.Start(new ProcessStartInfo("explorer.exe", OptimizerService.BackupDir) { UseShellExecute = true });
+    }
+
+    private void TweakCard_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Border card || card.DataContext is not TweakItem item) return;
+
+        if (_movedTweakId != null)
+        {
+            if (item.Id == _movedTweakId)
+            {
+                AnimateElementIn(card, fromY: 24, durationMs: 280, delayMs: 0, fromOpacity: 0.35);
+                _movedTweakId = null;
+            }
+            return;
+        }
+
+        if (!_staggerTweaksOnLoad) return;
+
+        var parent = VisualTreeHelper.GetParent(card);
+        int idx = parent != null ? TweaksList.ItemContainerGenerator.IndexFromContainer(parent) : 0;
+        if (idx < 0) idx = 0;
+        int delay = Math.Min(idx, 14) * 32;
+        AnimateElementIn(card, fromY: 18, durationMs: 260, delayMs: delay, fromOpacity: 0);
+    }
+
+    private void UpdateSelectionBar()
+    {
+        int count = _allTweaks.Count(t => t.IsSelected);
+        BtnApplySelected.Content = $"Применить выбранное ({count})";
+        if (count > 0 && ActionButtonsGroup.Visibility != Visibility.Visible)
+        {
+            ActionButtonsGroup.Visibility = Visibility.Visible;
+            AnimateElementIn(ActionButtonsGroup, fromY: 8, durationMs: 180);
+        }
+        else if (count == 0)
+        {
+            ActionButtonsGroup.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void CatFilter_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton rb)
+        {
+            _activeCategory = rb.Tag?.ToString() ?? "all";
+            ApplyTweakFilter();
+        }
+    }
+
+    private void TxtTweakSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        TxtSearchPlaceholder.Visibility = string.IsNullOrEmpty(TxtTweakSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+        ApplyTweakFilter();
+    }
+
+    private void TweakCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressCheckReorder) return;
+        if (sender is CheckBox chk && chk.DataContext is TweakItem item)
+        {
+            ApplyTweakFilter(animateStagger: false, movedId: item.Id);
+        }
+        else
+        {
+            UpdateSelectionBar();
+        }
+    }
+
+    private void BtnSelectSafe_Click(object sender, RoutedEventArgs e)
+    {
+        _suppressCheckReorder = true;
+        foreach (var t in _allTweaks.Where(t => t.Risk == "safe"))
+            t.IsSelected = true;
+        _suppressCheckReorder = false;
+        ApplyTweakFilter(animateStagger: true);
+        SetStatus("Выбраны все безопасные твики.");
+    }
+
+    private void BtnClearSelected_Click(object sender, RoutedEventArgs e)
+    {
+        _suppressCheckReorder = true;
+        foreach (var t in _allTweaks) t.IsSelected = false;
+        _suppressCheckReorder = false;
+        ApplyTweakFilter(animateStagger: true);
+    }
+
+    private async void BtnApplySelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _allTweaks.Where(t => t.IsSelected).ToList();
+        if (selected.Count == 0) return;
+
+        BtnApplySelected.IsEnabled = false;
+        bool backup = ChkAutoBackup.IsChecked == true;
+        SetStatus($"Применение {selected.Count} твиков...");
+
+        var res = await Task.Run(() => OptimizerService.ExecuteTweaks(selected, revert: false, createBackup: backup));
+        _suppressCheckReorder = true;
+        foreach (var t in selected) t.IsSelected = false;
+        _suppressCheckReorder = false;
+        ApplyTweakFilter(animateStagger: false);
+        BtnApplySelected.IsEnabled = true;
+
+        SetStatus($"Готово: применено {res.Succeeded} из {res.Total}." + (res.Succeeded < res.Total ? " Часть твиков требует запуска от имени Администратора." : ""));
+        ShowRebootBannerIfNeeded(res);
+        LoadHistory();
+    }
+
+    private async void BtnRevertTweak_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string id) return;
+        var item = _allTweaks.FirstOrDefault(t => t.Id == id);
+        if (item == null) return;
+
+        btn.IsEnabled = false;
+        SetStatus($"Откат: {item.Title}...");
+        var res = await Task.Run(() => OptimizerService.ExecuteTweaks([item], revert: true, createBackup: false));
+        btn.IsEnabled = true;
+
+        SetStatus(res.Succeeded > 0 ? $"Откат выполнен: {item.Title}" : $"Не удалось откатить: {item.Title} (проверьте права Админа)");
+        ShowRebootBannerIfNeeded(res);
+        LoadHistory();
+    }
+
+    private async void BtnPresetApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string presetId) return;
+        var preset = _presets.FirstOrDefault(p => p.Id == presetId);
+        if (preset == null) return;
+
+        btn.IsEnabled = false;
+        var items = _allTweaks.Where(t => preset.TweakIds.Contains(t.Id)).ToList();
+        SetStatus($"Применение профиля «{preset.Title}» ({items.Count} твиков)...");
+
+        var res = await Task.Run(() => OptimizerService.ExecuteTweaks(items, revert: false, createBackup: true));
+        btn.IsEnabled = true;
+
+        SetStatus($"Профиль «{preset.Title}»: применено {res.Succeeded} из {res.Total}.");
+        ShowRebootBannerIfNeeded(res);
+        RefreshLiveMetrics();
+        LoadHistory();
+    }
+
+    private void BtnPresetPick_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string presetId) return;
+        var preset = _presets.FirstOrDefault(p => p.Id == presetId);
+        if (preset == null) return;
+
+        _suppressCheckReorder = true;
+        foreach (var t in _allTweaks)
+            t.IsSelected = preset.TweakIds.Contains(t.Id);
+        _suppressCheckReorder = false;
+
+        NavTweaks.IsChecked = true;
+        ApplyTweakFilter(animateStagger: true);
+        SetStatus($"Загружен профиль «{preset.Title}» — проверьте галочки и нажмите «Применить выбранное».");
+    }
+
+    // --- RAM Trim & Cleanup ---
+    private async void BtnTrimRam_Click(object sender, RoutedEventArgs e)
+    {
+        BtnTrimRam.IsEnabled = false;
+        SetStatus("Освобождение оперативной памяти...");
+        var (ok, msg) = await Task.Run(OptimizerService.TrimWorkingSets);
+        BtnTrimRam.IsEnabled = true;
+        RefreshLiveMetrics();
+        SetStatus(ok ? msg : $"Ошибка: {msg}");
+    }
+
+    private async Task RescanCleanupAsync()
+    {
+        BtnRescanCleanup.IsEnabled = false;
+        SetStatus("Сканирование временных папок...");
+        await Task.Run(() => OptimizerService.ScanCleanupTargets(_cleanupTargets));
+        BtnRescanCleanup.IsEnabled = true;
+        double total = _cleanupTargets.Sum(t => t.SizeMb);
+        SetStatus($"Сканирование завершено: найдено ~{total:0.##} МБ мусора.");
+    }
+
+    private async void BtnRescanCleanup_Click(object sender, RoutedEventArgs e) => await RescanCleanupAsync();
+
+    private async void BtnRunCleanup_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _cleanupTargets.Where(t => t.IsSelected).ToList();
+        bool emptyBin = ChkRecycleBin.IsChecked == true;
+        if (selected.Count == 0 && !emptyBin)
+        {
+            SetStatus("Выберите хотя бы одну цель для очистки.");
+            return;
+        }
+
+        BtnRunCleanup.IsEnabled = false;
+        SetStatus("Очистка диска...");
+        double freed = await Task.Run(() => OptimizerService.RunCleanup(selected, emptyBin));
+        await RescanCleanupAsync();
+        BtnRunCleanup.IsEnabled = true;
+        RefreshLiveMetrics();
+        LoadHistory();
+        SetStatus($"Очистка завершена! Освобождено ~{freed:0.##} МБ.");
+    }
+
+    // --- Startup ---
+    private void LoadStartup()
+    {
+        StartupList.ItemsSource = OptimizerService.ListStartupEntries();
+    }
+
+    private void BtnRefreshStartup_Click(object sender, RoutedEventArgs e)
+    {
+        LoadStartup();
+        SetStatus("Список автозагрузки обновлён.");
+    }
+
+    private void BtnToggleStartup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not StartupEntry entry) return;
+        var (ok, msg) = OptimizerService.ToggleStartupEntry(entry);
+        SetStatus(ok ? msg : $"Ошибка: {msg} (возможны права Администратора)");
+        LoadStartup();
+    }
+
+    // --- History, Backups & Admin ---
+    private void LoadHistory()
+    {
+        var items = OptimizerService.GetHistory();
+        HistoryList.ItemsSource = items;
+        EmptyHistoryText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BtnRefreshHistory_Click(object sender, RoutedEventArgs e)
+    {
+        LoadHistory();
+        SetStatus("Журнал обновлён.");
+    }
+
+    private async void BtnBackupReg_Click(object sender, RoutedEventArgs e)
+    {
+        BtnBackupReg.IsEnabled = false;
+        var (ok, msg) = await Task.Run(OptimizerService.CreateRegistryBackup);
+        BtnBackupReg.IsEnabled = true;
+        SetStatus(msg);
+        MessageBox.Show(msg, ok ? "Бэкап реестра" : "Ошибка", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private async void BtnRestorePoint_Click(object sender, RoutedEventArgs e)
+    {
+        BtnRestorePoint.IsEnabled = false;
+        SetStatus("Создание точки восстановления Windows (может занять 10–20 сек)...");
+        var (ok, msg) = await Task.Run(OptimizerService.CreateRestorePoint);
+        BtnRestorePoint.IsEnabled = true;
+        SetStatus(msg);
+        MessageBox.Show(msg, ok ? "Точка восстановления" : "Ошибка", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private void BtnRelaunchAdmin_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string? exePath = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exePath)) return;
+            Process.Start(new ProcessStartInfo(exePath)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+            });
+            Application.Current.Shutdown();
+        }
+        catch
+        {
+            SetStatus("Запуск от имени администратора отменён пользователем.");
+        }
+    }
+
+    // --- Reboot Controls ---
+    private void BtnRebootNow_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "Сохраните все открытые документы. Перезагрузить компьютер прямо сейчас?",
+            "Перезагрузка ПК",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question
+        );
+        if (confirm == MessageBoxResult.Yes)
+        {
+            OptimizerService.RebootNow();
+        }
+    }
+
+    private void BtnRebootLater_Click(object sender, RoutedEventArgs e)
+    {
+        RebootBanner.Visibility = Visibility.Collapsed;
+        if (_pendingReboot)
+            SetStatus("Перезагрузка отложена. Не забудьте перезагрузить ПК позже для полного эффекта.");
+    }
+}
