@@ -79,17 +79,21 @@
             </Grid.RowDefinitions>
 
             <!-- Topbar -->
-            <Border Grid.Row="0" Padding="28,22,28,16">
-                <DockPanel LastChildFill="False">
-                    <StackPanel DockPanel.Dock="Left">
-                        <TextBlock x:Name="PageTitleText" Text="Обзор системы и быстрые пресеты" FontSize="22" FontWeight="Bold"/>
-                        <TextBlock x:Name="HwSubtitleText" Text="Загрузка параметров оборудования..." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+            <Border Grid.Row="0" Padding="28,20,28,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="PageTitleText" Text="Обзор системы и быстрые пресеты" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="HwSubtitleText" Text="Загрузка параметров оборудования..." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="BtnBackupReg" Content="Бэкап реестра" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnBackupReg_Click"/>
                         <Button x:Name="BtnRestorePoint" Content="Точка восстановления" Style="{StaticResource SecondaryButton}" Click="BtnRestorePoint_Click"/>
                     </StackPanel>
-                </DockPanel>
+                </Grid>
             </Border>
 
             <!-- Reboot Notification Banner -->
@@ -201,8 +205,12 @@
 
                     <!-- PANEL: TWEAKS -->
                     <StackPanel x:Name="PanelTweaks" Visibility="Collapsed">
-                        <DockPanel Margin="0,0,0,14">
-                            <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
                                 <RadioButton Content="Все" Style="{StaticResource FilterPill}" IsChecked="True" Tag="all" Checked="CatFilter_Checked"/>
                                 <RadioButton Content="Система и Питание" Style="{StaticResource FilterPill}" Tag="system" Checked="CatFilter_Checked"/>
                                 <RadioButton Content="Графика и UI" Style="{StaticResource FilterPill}" Tag="visuals" Checked="CatFilter_Checked"/>
@@ -211,14 +219,14 @@
                                 <RadioButton Content="Приватность" Style="{StaticResource FilterPill}" Tag="privacy" Checked="CatFilter_Checked"/>
                                 <RadioButton Content="Память" Style="{StaticResource FilterPill}" Tag="memory" Checked="CatFilter_Checked"/>
                             </WrapPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Grid Width="230" Margin="0,0,8,6">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Grid Width="220" Margin="0,0,8,6">
                                     <TextBox x:Name="TxtTweakSearch" Style="{StaticResource DarkTextBox}" TextChanged="TxtTweakSearch_TextChanged"/>
                                     <TextBlock x:Name="TxtSearchPlaceholder" Text="Поиск твика..." Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="36,0,0,0"/>
                                 </Grid>
                                 <Button x:Name="BtnSelectSafe" Content="Выбрать безопасные" Style="{StaticResource SecondaryButton}" MinHeight="34" Margin="0,0,0,6" Click="BtnSelectSafe_Click"/>
                             </StackPanel>
-                        </DockPanel>
+                        </Grid>
 
                         <ItemsControl x:Name="TweaksList">
                             <ItemsControl.ItemTemplate>
