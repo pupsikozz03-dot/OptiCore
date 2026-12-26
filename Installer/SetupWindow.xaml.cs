@@ -176,8 +176,19 @@ public partial class SetupWindow : Window
             SetProgress(92, "Подготовка конфигурации...");
             await Task.Delay(350, ct);
 
-            SetProgress(100, "Установка завершена!");
+            SetProgress(100, _isAlreadyInstalled ? "Обновление завершено!" : "Установка завершена!");
             await Task.Delay(350, ct);
+
+            if (_isAlreadyInstalled)
+            {
+                if (File.Exists(targetExe))
+                    Process.Start(new ProcessStartInfo(targetExe) { UseShellExecute = true });
+
+                BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = Ease });
+                await Task.Delay(180);
+                Close();
+                return;
+            }
 
             await TransitionStep2ToStep3Async();
         }
