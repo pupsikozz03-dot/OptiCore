@@ -68,31 +68,38 @@
                 <StackPanel>
                     <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" IsChecked="True" Checked="Nav_Checked" Tag="dashboard">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M 9,1.5 L 3.5,9 L 8,9 L 7,14.5 L 12.5,7 L 8,7 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.6" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <Grid Width="16" Height="16" Margin="0,0,11,0">
+                                <Ellipse Width="13" Height="13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8"/>
+                                <Path Data="M 8,8 L 10.8,5.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Grid>
                             <TextBlock Text="Обзор и Пресеты" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavTweaks" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="tweaks">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M 2,5 L 14,5 M 2,11 L 14,11 M 6,3 L 6,7 M 10,9 L 10,13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <Grid Width="16" Height="16" Margin="0,0,11,0">
+                                <Path Data="M 2,5 L 4.5,5 M 8.5,5 L 14,5 M 2,11 L 7.5,11 M 11.5,11 L 14,11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Ellipse Width="4.5" Height="4.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4.2,2.7,0,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7"/>
+                                <Ellipse Width="4.5" Height="4.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7.2,8.7,0,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7"/>
+                            </Grid>
                             <TextBlock Text="Все твики" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavCleanup" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="cleanup">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M 2.5,4.5 L 13.5,4.5 M 4.5,4.5 L 4.5,12.5 A 1.5,1.5 0 0 0 6,14 L 10,14 A 1.5,1.5 0 0 0 11.5,12.5 L 11.5,4.5 M 6,4.5 L 6,2.5 L 10,2.5 L 10,4.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <Path Data="M 3,5 L 13,5 M 4.5,5 C 4.5,9 4.7,12.5 5.5,13.5 C 6,14 10,14 10.5,13.5 C 11.3,12.5 11.5,9 11.5,5 M 6.2,4.5 C 6.2,3 6.5,2.5 8,2.5 C 9.5,2.5 9.8,3 9.8,4.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
                             <TextBlock Text="Очистка и RAM" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavStartup" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="startup">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M 8,13.5 L 8,2.5 M 4,6.5 L 8,2.5 L 12,6.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <Path Data="M 8,13.5 L 8,3.2 M 4.5,6.2 C 6,4.5 7,3 8,2.5 C 9,3 10,4.5 11.5,6.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
                             <TextBlock Text="Автозагрузка" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavHistory" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="history">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M 8,2 L 13,4.2 L 13,8.2 C 13,11.2 10.8,13.4 8,14.2 C 5.2,13.4 3,11.2 3,8.2 L 3,4.2 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.6" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <Path Data="M 8,2.2 C 10.2,2.2 12.2,3.4 12.8,4.2 C 13,5.5 13,7.5 12.8,9 C 12.3,11.6 10.2,13.4 8,14.2 C 5.8,13.4 3.7,11.6 3.2,9 C 3,7.5 3,5.5 3.2,4.2 C 3.8,3.4 5.8,2.2 8,2.2 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
                             <TextBlock Text="Бэкап и Журнал" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
