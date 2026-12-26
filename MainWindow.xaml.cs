@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly List<CleanupTarget> _cleanupTargets;
     private readonly DispatcherTimer _metricsTimer;
     private AppSettings _settings;
+    private UpdateInfo? _pendingUpdate;
     private bool _loadingSettingsUi;
     private string _activeCategory = "all";
     private bool _pendingReboot;
@@ -115,6 +116,40 @@ public partial class MainWindow : Window
                     if (t.Result.ok) SetStatus($"Автоочистка при старте: {t.Result.msg}");
                 });
             });
+        }
+
+        _ = CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        var info = await UpdateService.CheckForUpdateAsync();
+        if (info.UpdateAvailable)
+        {
+            _pendingUpdate = info;
+            TxtUpdateTitle.Text = $"Доступна версия {info.LatestTag}";
+            UpdateBox.Visibility = Visibility.Visible;
+            AnimateElementIn(UpdateBox, fromY: 8, durationMs: 220);
+        }
+    }
+
+    private async void BtnUpdateApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate == null) return;
+        BtnUpdateApp.IsEnabled = false;
+        BtnUpdateApp.Content = "Скачивание...";
+        SetStatus($"Загрузка обновления {_pendingUpdate.LatestTag}...");
+        try
+        {
+            bool shouldExit = await UpdateService.DownloadAndRunUpdateAsync(_pendingUpdate);
+            if (shouldExit)
+                Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Не удалось скачать обновление: {ex.Message}");
+            BtnUpdateApp.IsEnabled = true;
+            BtnUpdateApp.Content = "Обновить";
         }
     }
 

@@ -22,6 +22,7 @@ public partial class SetupWindow : Window
     private CancellationTokenSource? _cts;
     private string _selectedTheme = "crimson";
     private bool _hasDotNet8;
+    private bool _isAlreadyInstalled;
 
     private static readonly IEasingFunction Ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
@@ -37,9 +38,19 @@ public partial class SetupWindow : Window
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = Ease });
 
         _hasDotNet8 = CheckDotNet8DesktopRuntime();
+        _isAlreadyInstalled = File.Exists(Path.Combine(_installDir, "OptiCore.exe"));
+
+        if (_isAlreadyInstalled)
+        {
+            BtnInstall.Content = "Обновить";
+            HeroSubtitle.Text = "Обновление установленной версии";
+        }
+
         if (_hasDotNet8)
         {
-            TxtRuntimeStatus.Text = "✓ .NET 8 Desktop Runtime найден. Готово к установке.";
+            TxtRuntimeStatus.Text = _isAlreadyInstalled
+                ? "✓ OptiCore уже установлен. Нажмите «Обновить» для обновления."
+                : "✓ .NET 8 Desktop Runtime найден. Готово к установке.";
             TxtRuntimeStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
         }
         else
@@ -152,7 +163,11 @@ public partial class SetupWindow : Window
                 try { File.Delete(runtimeExe); } catch { }
             }
 
-            SetProgress(70, "Распаковка OptiCore.exe...");
+            SetProgress(70, _isAlreadyInstalled ? "Обновление OptiCore.exe..." : "Распаковка OptiCore.exe...");
+            foreach (var proc in Process.GetProcessesByName("OptiCore"))
+            {
+                try { proc.Kill(); proc.WaitForExit(2000); } catch { }
+            }
             Directory.CreateDirectory(_installDir);
             string targetExe = Path.Combine(_installDir, "OptiCore.exe");
             ExtractPayloadExe(targetExe);
