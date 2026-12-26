@@ -146,19 +146,40 @@ public partial class MainWindow : Window
             FirstRunOverlay.Visibility = Visibility.Visible;
             AnimateElementIn(FirstRunOverlay, fromY: 0, durationMs: 220, fromOpacity: 0);
         }
-        else if (_settings.TrimRamOnStartup)
+        else
         {
-            _ = Task.Run(OptimizerService.TrimWorkingSets).ContinueWith(t =>
+            if (_settings.TrimRamOnStartup)
             {
-                Dispatcher.Invoke(() =>
+                _ = Task.Run(OptimizerService.TrimWorkingSets).ContinueWith(t =>
                 {
-                    RefreshLiveMetrics();
-                    if (t.Result.ok) SetStatus($"Автоочистка при старте: {t.Result.msg}");
+                    Dispatcher.Invoke(() =>
+                    {
+                        RefreshLiveMetrics();
+                        if (t.Result.ok) SetStatus($"Автоочистка при старте: {t.Result.msg}");
+                    });
                 });
-            });
+            }
+
+            if (!string.Equals(_settings.LastSeenVersion, UpdateService.CurrentVersion, StringComparison.OrdinalIgnoreCase))
+                _ = ShowWhatsNewAsync();
         }
 
         _ = CheckForUpdatesAsync();
+    }
+
+    private async Task ShowWhatsNewAsync()
+    {
+        TxtWhatsNewTitle.Text = $"OptiCore обновлён до {UpdateService.CurrentVersion}";
+        TxtWhatsNewBody.Text = await UpdateService.GetCurrentReleaseNotesAsync();
+        WhatsNewOverlay.Visibility = Visibility.Visible;
+        AnimateElementIn(WhatsNewOverlay, fromY: 0, durationMs: 240, fromOpacity: 0);
+    }
+
+    private void BtnCloseWhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.LastSeenVersion = UpdateService.CurrentVersion;
+        SettingsService.Save(_settings);
+        WhatsNewOverlay.Visibility = Visibility.Collapsed;
     }
 
     private async Task CheckForUpdatesAsync()
@@ -259,6 +280,7 @@ public partial class MainWindow : Window
         _settings.AnimationsEnabled = FirstChkAnimations.IsChecked == true;
         _settings.AutoBackupRegistry = FirstChkBackup.IsChecked == true;
         _settings.TrimRamOnStartup = FirstChkTrimRam.IsChecked == true;
+        _settings.LastSeenVersion = UpdateService.CurrentVersion;
         SettingsService.Save(_settings);
         SyncSettingsUi();
         FirstRunOverlay.Visibility = Visibility.Collapsed;
@@ -452,6 +474,25 @@ public partial class MainWindow : Window
     private void CleanupCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, CleanupList);
     private void StartupCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, StartupList);
     private void HistoryCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, HistoryList);
+
+    private async void BtnTurboBoost_Click(object sender, RoutedEventArgs e)
+    {
+        BtnTurboBoost.IsEnabled = false;
+        SetStatus("Активация Турбо-режима...");
+        var (ok, msg) = await Task.Run(OptimizerService.TurboBoost);
+        BtnTurboBoost.IsEnabled = true;
+        RefreshLiveMetrics();
+        SetStatus(ok ? msg : $"Ошибка: {msg}");
+    }
+
+    private async void BtnSsdTrim_Click(object sender, RoutedEventArgs e)
+    {
+        BtnSsdTrim.IsEnabled = false;
+        SetStatus("Выполнение SSD TRIM системного диска...");
+        var (ok, msg) = await Task.Run(OptimizerService.RunSsdTrim);
+        BtnSsdTrim.IsEnabled = true;
+        SetStatus(ok ? msg : $"Ошибка: {msg}");
+    }
 
     private void BtnRestartExplorer_Click(object sender, RoutedEventArgs e)
     {

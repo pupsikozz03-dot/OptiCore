@@ -16,8 +16,35 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.1.4";
+    public const string CurrentVersion = "v1.2.0";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
+
+    private const string FallbackChangelog =
+        "• Очистка кэша шейдеров (DirectX D3DSCache, NVIDIA DXCache, AMD DxCache)\n" +
+        "• Твик таймера bcdedit (disabledynamictick yes) для стабильного фреймтайма\n" +
+        "• Отключение фонового режима Edge и Chrome (экономия 500–800 МБ ОЗУ)\n" +
+        "• Оптимизация SSD: отключение NTFS LastAccessTime и кнопка SSD TRIM\n" +
+        "• Кнопка «Турбо-режим (Игровой буст)» — очистка фона, DNS и RAM в 1 клик\n" +
+        "• Окно «Что нового» после каждого обновления";
+
+    public static async Task<string> GetCurrentReleaseNotesAsync()
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("OptiCore/" + CurrentVersion);
+            var json = await http.GetStringAsync($"https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/tags/{CurrentVersion}");
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("body", out var bodyEl))
+            {
+                string body = (bodyEl.GetString() ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(body))
+                    return body.Replace("### ", "").Replace("**", "").Replace("`", "");
+            }
+        }
+        catch { }
+        return FallbackChangelog;
+    }
 
     public static async Task<UpdateInfo> CheckForUpdateAsync()
     {

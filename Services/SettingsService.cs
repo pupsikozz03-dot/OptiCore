@@ -13,6 +13,7 @@ public sealed class AppSettings
     public bool AutoBackupRegistry { get; set; } = true;
     public bool TrimRamOnStartup { get; set; } = false;
     public int TelemetryIntervalSec { get; set; } = 3;
+    public string LastSeenVersion { get; set; } = "";
 }
 
 public static class SettingsService

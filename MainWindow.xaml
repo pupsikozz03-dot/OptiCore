@@ -45,7 +45,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.1.4 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.2.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -252,6 +252,8 @@
 
                         <TextBlock Text="Быстрые инструменты" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,10"/>
                         <WrapPanel>
+                            <Button x:Name="BtnTurboBoost" Content="Турбо-режим (Игровой буст)" Style="{StaticResource PrimaryButton}" Margin="0,0,10,8" Click="BtnTurboBoost_Click"/>
+                            <Button x:Name="BtnSsdTrim" Content="SSD TRIM (Оптимизация диска)" Style="{StaticResource SecondaryButton}" Margin="0,0,10,8" Click="BtnSsdTrim_Click"/>
                             <Button x:Name="BtnRestartExplorer" Content="Перезапустить Explorer" Style="{StaticResource SecondaryButton}" Margin="0,0,10,8" Click="BtnRestartExplorer_Click"/>
                             <Button x:Name="BtnFlushDnsQuick" Content="Сбросить DNS-кэш" Style="{StaticResource SecondaryButton}" Margin="0,0,10,8" Click="BtnFlushDnsQuick_Click"/>
                             <Button x:Name="BtnCopySysInfo" Content="Копировать конфиг ПК" Style="{StaticResource SecondaryButton}" Margin="0,0,10,8" Click="BtnCopySysInfo_Click"/>
@@ -542,6 +544,27 @@
                     <CheckBox x:Name="FirstChkTrimRam" IsChecked="False" Content="Автоматически очищать ОЗУ при каждом запуске" Margin="0,0,0,18"/>
 
                     <Button x:Name="BtnFinishFirstRun" Content="Сохранить и начать" Style="{StaticResource PrimaryButton}" Click="BtnFinishFirstRun_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Post-Update What's New Overlay -->
+        <Grid x:Name="WhatsNewOverlay" Grid.ColumnSpan="2" Background="#CC090708" Visibility="Collapsed">
+            <Border Style="{StaticResource CardBorder}" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{StaticResource BorderStrongBrush}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Image Source="pack://application:,,,/Assets/opticore_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtWhatsNewTitle" Text="OptiCore обновлён!" FontSize="19" FontWeight="Bold"/>
+                            <TextBlock Text="Список изменений в новой версии" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,18">
+                        <TextBlock x:Name="TxtWhatsNewBody" Text="Загрузка..." FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="21"/>
+                    </Border>
+
+                    <Button x:Name="BtnCloseWhatsNew" Content="Отлично" Style="{StaticResource PrimaryButton}" Click="BtnCloseWhatsNew_Click"/>
                 </StackPanel>
             </Border>
         </Grid>

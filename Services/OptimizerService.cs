@@ -689,6 +689,71 @@ public static class OptimizerService
                 CheckFn = () => GetReg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control", "WaitToKillServiceTimeout")?.ToString() == "2000"
             },
 
+            new()
+            {
+                Id = "timer_bcdedit",
+                Category = "gaming",
+                Title = "Отключить динамический тик таймера (bcdedit)",
+                Description = "Включает стабильный тик таймера (disabledynamictick yes) — снижает микрофризы и DPC-задержку.",
+                Risk = "advanced",
+                RequiresAdmin = true,
+                RequiresReboot = true,
+                ApplyFn = () =>
+                {
+                    var (c, o, e) = RunCmd("bcdedit", "/set disabledynamictick yes");
+                    return (c == 0, c == 0 ? "Динамический тик таймера отключён" : "Требуются права администратора");
+                },
+                RevertFn = () =>
+                {
+                    var (c, _, _) = RunCmd("bcdedit", "/deletevalue disabledynamictick");
+                    return (c == 0, c == 0 ? "Параметр таймера сброшен" : "Требуются права администратора");
+                },
+            },
+            new()
+            {
+                Id = "ssd_lastaccess_off",
+                Category = "system",
+                Title = "Отключить запись времени последнего доступа NTFS",
+                Description = "Отключает лишнюю запись метаданных при чтении файлов (disablelastaccess=1), снижая износ и нагрузку SSD/HDD.",
+                Risk = "safe",
+                RequiresAdmin = true,
+                RequiresReboot = true,
+                ApplyFn = () =>
+                {
+                    var (c, o, e) = RunCmd("fsutil", "behavior set disablelastaccess 1");
+                    return (c == 0, c == 0 ? "LastAccessTime отключён" : "Требуются права администратора");
+                },
+                RevertFn = () =>
+                {
+                    var (c, _, _) = RunCmd("fsutil", "behavior set disablelastaccess 0");
+                    return (c == 0, c == 0 ? "LastAccessTime включён" : "Требуются права администратора");
+                },
+            },
+            new()
+            {
+                Id = "browser_bg_off",
+                Category = "memory",
+                Title = "Отключить фоновый режим браузеров (Edge / Chrome)",
+                Description = "Запрещает Edge и Chrome висеть в фоне после закрытия и запускаться при старте ПК (экономит до 500–800 МБ ОЗУ).",
+                Risk = "safe",
+                RequiresAdmin = false,
+                RequiresReboot = false,
+                ApplyFn = () =>
+                {
+                    SetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0);
+                    SetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 0);
+                    var r = SetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", 0);
+                    return (r.ok, r.ok ? "Фоновый режим Edge и Chrome отключён" : r.msg);
+                },
+                RevertFn = () =>
+                {
+                    SetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 1);
+                    SetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 1);
+                    return SetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", 1);
+                },
+                CheckFn = () => Equals(GetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled"), 0)
+            },
+
             // --- MEMORY ---
             new()
             {
@@ -838,6 +903,9 @@ public static class OptimizerService
             new() { Id = "wu_cache", Title = "Кэш обновлений Windows (SoftwareDistribution)", FolderPath = Path.Combine(winDir, @"SoftwareDistribution\Download"), Pattern = "*", RequiresAdmin = true },
             new() { Id = "thumb_cache", Title = "Кэш эскизов проводника (thumbcache)", FolderPath = Path.Combine(localAppData, @"Microsoft\Windows\Explorer"), Pattern = "thumbcache_*.db", RequiresAdmin = false },
             new() { Id = "wer_reports", Title = "Отчёты об ошибках Windows (WER)", FolderPath = Path.Combine(progData, @"Microsoft\Windows\WER\ReportQueue"), Pattern = "*", RequiresAdmin = true },
+            new() { Id = "dx_shader_cache", Title = "Кэш шейдеров DirectX (D3DSCache)", FolderPath = Path.Combine(localAppData, "D3DSCache"), Pattern = "*", RequiresAdmin = false },
+            new() { Id = "nv_shader_cache", Title = "Кэш шейдеров NVIDIA (DXCache)", FolderPath = Path.Combine(localAppData, @"NVIDIA\DXCache"), Pattern = "*", RequiresAdmin = false },
+            new() { Id = "amd_shader_cache", Title = "Кэш шейдеров AMD (DxCache)", FolderPath = Path.Combine(localAppData, @"AMD\DxCache"), Pattern = "*", RequiresAdmin = false },
         ];
     }
 
@@ -1044,6 +1112,31 @@ public static class OptimizerService
             File.WriteAllText(HistoryPath, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { }
+    }
+
+    public static (bool ok, string msg) TurboBoost()
+    {
+        int closed = 0;
+        string[] bloat = ["OneDrive", "Widgets", "WidgetService", "Teams", "ms-teams", "Skype", "Cortana", "PhoneExperienceHost"];
+        foreach (var name in bloat)
+        {
+            foreach (var p in Process.GetProcessesByName(name))
+            {
+                try { p.Kill(); closed++; } catch { }
+            }
+        }
+        RunCmd("ipconfig", "/flushdns");
+        var (_, ramMsg) = TrimWorkingSets();
+        return (true, $"Турбо-режим: закрыто {closed} фоновых процессов, очищен DNS, {ramMsg}");
+    }
+
+    public static (bool ok, string msg) RunSsdTrim()
+    {
+        string letter = (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\', ':');
+        var (c, o, e) = RunPs($"Optimize-Volume -DriveLetter {letter} -ReTrim -ErrorAction Stop", 60000);
+        return c == 0
+            ? (true, $"SSD TRIM выполнен для системного диска {letter}:")
+            : (false, string.IsNullOrWhiteSpace(e) ? "Требуются права администратора" : e);
     }
 
     public static (bool ok, string msg) RestartExplorer()
