@@ -103,6 +103,15 @@
                             <TextBlock Text="Бэкап и Журнал" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="settings">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="16" Height="16" Margin="0,0,11,0">
+                                <Ellipse Width="6" Height="6" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8"/>
+                                <Ellipse Width="12.5" Height="12.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" StrokeDashArray="1.5,1.5"/>
+                            </Grid>
+                            <TextBlock Text="Настройки" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -439,6 +448,38 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                    <!-- PANEL: SETTINGS -->
+                    <StackPanel x:Name="PanelSettings" Visibility="Collapsed">
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Цветовая тема интерфейса" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBlock Text="Выберите акцентный цвет приложения — применяется мгновенно." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,12"/>
+                                <WrapPanel>
+                                    <RadioButton x:Name="ThemeCrimson" Content="Красный" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="crimson" Checked="ThemePill_Checked"/>
+                                    <RadioButton x:Name="ThemeOrange" Content="Оранжевый" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="orange" Checked="ThemePill_Checked"/>
+                                    <RadioButton x:Name="ThemeEmerald" Content="Изумрудный" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="emerald" Checked="ThemePill_Checked"/>
+                                    <RadioButton x:Name="ThemeMonochrome" Content="Стальной" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="monochrome" Checked="ThemePill_Checked"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Поведение и производительность" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                <CheckBox x:Name="SetChkAnimations" Content="Плавные анимации интерфейса (отключите на очень слабых ПК)" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+                                <CheckBox x:Name="SetChkAutoBackup" Content="Автоматически сохранять бэкап реестра перед применением твиков" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+                                <CheckBox x:Name="SetChkTrimOnStartup" Content="Автоматически освобождать ОЗУ при запуске OptiCore" Margin="0,0,0,14" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+
+                                <TextBlock Text="Частота обновления датчиков (CPU / RAM / Диски)" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,8"/>
+                                <WrapPanel>
+                                    <RadioButton x:Name="Interval2" Content="2 сек" Style="{StaticResource FilterPill}" GroupName="TelInt" Tag="2" Checked="IntervalPill_Checked"/>
+                                    <RadioButton x:Name="Interval3" Content="3 сек" Style="{StaticResource FilterPill}" GroupName="TelInt" Tag="3" Checked="IntervalPill_Checked"/>
+                                    <RadioButton x:Name="Interval5" Content="5 сек" Style="{StaticResource FilterPill}" GroupName="TelInt" Tag="5" Checked="IntervalPill_Checked"/>
+                                    <RadioButton x:Name="Interval10" Content="10 сек" Style="{StaticResource FilterPill}" GroupName="TelInt" Tag="10" Checked="IntervalPill_Checked"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </ScrollViewer>
 
@@ -467,5 +508,34 @@
                 <Path Data="M 1.8,1.8 L 8.2,8.2 M 8.2,1.8 L 1.8,8.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="10" Height="10"/>
             </Button>
         </StackPanel>
+
+        <!-- First-Run Welcome & Settings Overlay -->
+        <Grid x:Name="FirstRunOverlay" Grid.ColumnSpan="2" Background="#CC090708" Visibility="Collapsed">
+            <Border Style="{StaticResource CardBorder}" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{StaticResource BorderStrongBrush}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Image Source="pack://application:,,,/Assets/opticore_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Добро пожаловать в OptiCore" FontSize="19" FontWeight="Bold"/>
+                            <TextBlock Text="Быстрая настройка перед первым запуском" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Text="Цвет акцента" FontWeight="SemiBold" Margin="0,4,0,8"/>
+                    <WrapPanel Margin="0,0,0,14">
+                        <RadioButton x:Name="FirstThemeCrimson" Content="Красный" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="crimson" IsChecked="True" Checked="FirstThemePill_Checked"/>
+                        <RadioButton x:Name="FirstThemeOrange" Content="Оранжевый" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="orange" Checked="FirstThemePill_Checked"/>
+                        <RadioButton x:Name="FirstThemeEmerald" Content="Изумрудный" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="emerald" Checked="FirstThemePill_Checked"/>
+                        <RadioButton x:Name="FirstThemeMono" Content="Стальной" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="monochrome" Checked="FirstThemePill_Checked"/>
+                    </WrapPanel>
+
+                    <CheckBox x:Name="FirstChkAnimations" IsChecked="True" Content="Плавные анимации интерфейса" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="FirstChkBackup" IsChecked="True" Content="Делать автоматический бэкап реестра перед твиками" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="FirstChkTrimRam" IsChecked="False" Content="Автоматически очищать ОЗУ при каждом запуске" Margin="0,0,0,18"/>
+
+                    <Button x:Name="BtnFinishFirstRun" Content="Сохранить и начать" Style="{StaticResource PrimaryButton}" Click="BtnFinishFirstRun_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

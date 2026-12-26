@@ -1,0 +1,66 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media;
+
+namespace OptiCore.Services;
+
+public sealed class AppSettings
+{
+    public string AccentTheme { get; set; } = "crimson"; // crimson | orange | emerald | monochrome
+    public bool AnimationsEnabled { get; set; } = true;
+    public bool AutoBackupRegistry { get; set; } = true;
+    public bool TrimRamOnStartup { get; set; } = false;
+    public int TelemetryIntervalSec { get; set; } = 3;
+}
+
+public static class SettingsService
+{
+    private static readonly string SettingsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json");
+
+    public static bool IsFirstRun => !File.Exists(SettingsPath);
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+            {
+                var json = File.ReadAllText(SettingsPath);
+                return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            }
+        }
+        catch { }
+        return new AppSettings();
+    }
+
+    public static void Save(AppSettings settings)
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(SettingsPath, json);
+        }
+        catch { }
+    }
+
+    public static void ApplyAccentTheme(string themeKey)
+    {
+        var (mainHex, hoverHex, dimHex) = themeKey switch
+        {
+            "orange" => ("#EA580C", "#F97316", "#29EA580C"),
+            "emerald" => ("#10B981", "#34D399", "#2910B981"),
+            "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1"),
+            _ => ("#DC2626", "#EF4444", "#29DC2626"),
+        };
+
+        var res = Application.Current.Resources;
+        res["AccentColor"] = (Color)ColorConverter.ConvertFromString(mainHex);
+        res["AccentHoverColor"] = (Color)ColorConverter.ConvertFromString(hoverHex);
+        res["AccentDimColor"] = (Color)ColorConverter.ConvertFromString(dimHex);
+        res["AccentBrush"] = new SolidColorBrush((Color)res["AccentColor"]);
+        res["AccentHoverBrush"] = new SolidColorBrush((Color)res["AccentHoverColor"]);
+        res["AccentDimBrush"] = new SolidColorBrush((Color)res["AccentDimColor"]);
+    }
+}

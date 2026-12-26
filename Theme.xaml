@@ -47,7 +47,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border Background="{StaticResource AccentBrush}" CornerRadius="5" Margin="2,3"/>
+                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="5" Margin="2,3"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -131,7 +131,7 @@
     <Style TargetType="ProgressBar">
         <Setter Property="Height" Value="8"/>
         <Setter Property="Background" Value="{StaticResource BgCanvasBrush}"/>
-        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -163,7 +163,7 @@
                                 <ScaleTransform x:Name="BoxScale" ScaleX="1" ScaleY="1"/>
                             </Border.RenderTransform>
                             <Grid>
-                                <Border x:Name="Fill" CornerRadius="5" Background="{StaticResource AccentBrush}" Opacity="0"/>
+                                <Border x:Name="Fill" CornerRadius="5" Background="{DynamicResource AccentBrush}" Opacity="0"/>
                                 <Path x:Name="CheckMark" Data="M 4.5,10.5 L 8.5,14.5 L 15.5,6.5" Stroke="#FFFFFF" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
                                     <Path.RenderTransform>
                                         <ScaleTransform x:Name="CheckScale" ScaleX="0.4" ScaleY="0.4"/>
@@ -226,7 +226,7 @@
 
     <!-- Primary Button -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="Foreground" Value="#FFFFFF"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="16,9"/>
@@ -240,11 +240,11 @@
                         <Grid.RenderTransform>
                             <ScaleTransform x:Name="PressScale" ScaleX="1" ScaleY="1"/>
                         </Grid.RenderTransform>
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" RenderTransformOrigin="0.5,0.5">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="HoverScale" ScaleX="1" ScaleY="1"/>
                             </Border.RenderTransform>
-                            <Border x:Name="HoverOverlay" Background="{StaticResource AccentHoverBrush}" CornerRadius="8" Opacity="0" IsHitTestVisible="False"/>
+                            <Border x:Name="HoverOverlay" Background="{DynamicResource AccentHoverBrush}" CornerRadius="8" Opacity="0" IsHitTestVisible="False"/>
                         </Border>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
@@ -412,9 +412,9 @@
                             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDimBrush}"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#66DC2626"/>
-                            <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDimBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -442,9 +442,9 @@
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgElevatedBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDimBrush}"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#66DC2626"/>
-                            <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDimBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>

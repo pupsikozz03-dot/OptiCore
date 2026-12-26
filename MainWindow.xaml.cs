@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     private readonly List<PresetSpec> _presets;
     private readonly List<CleanupTarget> _cleanupTargets;
     private readonly DispatcherTimer _metricsTimer;
+    private AppSettings _settings;
+    private bool _loadingSettingsUi;
     private string _activeCategory = "all";
     private bool _pendingReboot;
     private bool _suppressCheckReorder;
@@ -53,6 +55,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        _settings = SettingsService.Load();
+        SettingsService.ApplyAccentTheme(_settings.AccentTheme);
+
         _allTweaks = OptimizerService.CreateTweaks();
         _presets = OptimizerService.GetPresets();
         _cleanupTargets = OptimizerService.CreateCleanupTargets();
@@ -60,13 +65,24 @@ public partial class MainWindow : Window
         PresetsList.ItemsSource = _presets;
         CleanupList.ItemsSource = _cleanupTargets;
 
-        _metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Clamp(_settings.TelemetryIntervalSec, 2, 10)) };
         _metricsTimer.Tick += (_, _) => RefreshLiveMetrics();
 
         Loaded += MainWindow_Loaded;
         StateChanged += (_, _) =>
         {
-            RootGrid.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            if (WindowState == WindowState.Maximized)
+            {
+                MaxHeight = SystemParameters.WorkArea.Height + 14;
+                MaxWidth = SystemParameters.WorkArea.Width + 14;
+                RootGrid.Margin = new Thickness(7);
+            }
+            else
+            {
+                MaxHeight = double.PositiveInfinity;
+                MaxWidth = double.PositiveInfinity;
+                RootGrid.Margin = new Thickness(0);
+            }
         };
     }
 
@@ -82,6 +98,102 @@ public partial class MainWindow : Window
         ApplyTweakFilter();
         LoadStartup();
         LoadHistory();
+        SyncSettingsUi();
+
+        if (SettingsService.IsFirstRun)
+        {
+            FirstRunOverlay.Visibility = Visibility.Visible;
+            AnimateElementIn(FirstRunOverlay, fromY: 0, durationMs: 220, fromOpacity: 0);
+        }
+        else if (_settings.TrimRamOnStartup)
+        {
+            _ = Task.Run(OptimizerService.TrimWorkingSets).ContinueWith(t =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    RefreshLiveMetrics();
+                    if (t.Result.ok) SetStatus($"Автоочистка при старте: {t.Result.msg}");
+                });
+            });
+        }
+    }
+
+    private void SyncSettingsUi()
+    {
+        _loadingSettingsUi = true;
+        ChkAutoBackup.IsChecked = _settings.AutoBackupRegistry;
+        SetChkAnimations.IsChecked = _settings.AnimationsEnabled;
+        SetChkAutoBackup.IsChecked = _settings.AutoBackupRegistry;
+        SetChkTrimOnStartup.IsChecked = _settings.TrimRamOnStartup;
+
+        ThemeCrimson.IsChecked = _settings.AccentTheme == "crimson";
+        ThemeOrange.IsChecked = _settings.AccentTheme == "orange";
+        ThemeEmerald.IsChecked = _settings.AccentTheme == "emerald";
+        ThemeMonochrome.IsChecked = _settings.AccentTheme == "monochrome";
+
+        Interval2.IsChecked = _settings.TelemetryIntervalSec == 2;
+        Interval3.IsChecked = _settings.TelemetryIntervalSec == 3;
+        Interval5.IsChecked = _settings.TelemetryIntervalSec == 5;
+        Interval10.IsChecked = _settings.TelemetryIntervalSec == 10;
+        _loadingSettingsUi = false;
+    }
+
+    private void ThemePill_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi || !IsLoaded || sender is not RadioButton rb) return;
+        _settings.AccentTheme = rb.Tag?.ToString() ?? "crimson";
+        SettingsService.ApplyAccentTheme(_settings.AccentTheme);
+        SettingsService.Save(_settings);
+        SetStatus("Цветовая тема обновлена.");
+    }
+
+    private void FirstThemePill_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || sender is not RadioButton rb) return;
+        string key = rb.Tag?.ToString() ?? "crimson";
+        _settings.AccentTheme = key;
+        SettingsService.ApplyAccentTheme(key);
+    }
+
+    private void SettingsControl_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi || !IsLoaded) return;
+        _settings.AnimationsEnabled = SetChkAnimations.IsChecked == true;
+        _settings.AutoBackupRegistry = SetChkAutoBackup.IsChecked == true;
+        _settings.TrimRamOnStartup = SetChkTrimOnStartup.IsChecked == true;
+        ChkAutoBackup.IsChecked = _settings.AutoBackupRegistry;
+        SettingsService.Save(_settings);
+        SetStatus("Настройки сохранены.");
+    }
+
+    private void IntervalPill_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi || !IsLoaded || sender is not RadioButton rb) return;
+        if (int.TryParse(rb.Tag?.ToString(), out int sec))
+        {
+            _settings.TelemetryIntervalSec = sec;
+            _metricsTimer.Interval = TimeSpan.FromSeconds(sec);
+            SettingsService.Save(_settings);
+            SetStatus($"Обновление датчиков: каждые {sec} сек.");
+        }
+    }
+
+    private async void BtnFinishFirstRun_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.AnimationsEnabled = FirstChkAnimations.IsChecked == true;
+        _settings.AutoBackupRegistry = FirstChkBackup.IsChecked == true;
+        _settings.TrimRamOnStartup = FirstChkTrimRam.IsChecked == true;
+        SettingsService.Save(_settings);
+        SyncSettingsUi();
+        FirstRunOverlay.Visibility = Visibility.Collapsed;
+        SetStatus("Начальная настройка сохранена.");
+
+        if (_settings.TrimRamOnStartup)
+        {
+            var (ok, msg) = await Task.Run(OptimizerService.TrimWorkingSets);
+            RefreshLiveMetrics();
+            if (ok) SetStatus(msg);
+        }
     }
 
     private void UpdateAdminBadge(bool isAdmin)
@@ -117,12 +229,20 @@ public partial class MainWindow : Window
 
     private static readonly IEasingFunction SmoothEase = new QuarticEase { EasingMode = EasingMode.EaseOut };
 
-    private static void AnimateElementIn(FrameworkElement el, double fromY = 14, int durationMs = 280, int delayMs = 0, double fromOpacity = 0)
+    private void AnimateElementIn(FrameworkElement el, double fromY = 14, int durationMs = 280, int delayMs = 0, double fromOpacity = 0)
     {
         if (el.RenderTransform is not TranslateTransform tt)
         {
             tt = new TranslateTransform();
             el.RenderTransform = tt;
+        }
+        if (!_settings.AnimationsEnabled)
+        {
+            el.BeginAnimation(OpacityProperty, null);
+            tt.BeginAnimation(TranslateTransform.YProperty, null);
+            el.Opacity = 1;
+            tt.Y = 0;
+            return;
         }
         el.Opacity = fromOpacity;
         tt.Y = fromY;
@@ -138,8 +258,16 @@ public partial class MainWindow : Window
     private void SetBar(ProgressBar bar, double pct)
     {
         double target = Math.Clamp(pct, 0, 100);
-        var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(360)) { EasingFunction = SmoothEase };
-        bar.BeginAnimation(ProgressBar.ValueProperty, anim);
+        if (_settings.AnimationsEnabled)
+        {
+            var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(360)) { EasingFunction = SmoothEase };
+            bar.BeginAnimation(ProgressBar.ValueProperty, anim);
+        }
+        else
+        {
+            bar.BeginAnimation(ProgressBar.ValueProperty, null);
+            bar.Value = target;
+        }
 
         if (pct >= 85) bar.Foreground = (Brush)FindResource("DangerBrush");
         else if (pct >= 70) bar.Foreground = (Brush)FindResource("WarnBrush");
@@ -177,6 +305,7 @@ public partial class MainWindow : Window
             ["cleanup"] = PanelCleanup,
             ["startup"] = PanelStartup,
             ["history"] = PanelHistory,
+            ["settings"] = PanelSettings,
         };
 
         foreach (var (key, panel) in map)
@@ -202,6 +331,7 @@ public partial class MainWindow : Window
             "cleanup" => "Очистка диска и освобождение ОЗУ",
             "startup" => "Менеджер автозагрузки",
             "history" => "Бэкап и журнал операций",
+            "settings" => "Настройки приложения",
             _ => "Обзор системы и быстрые пресеты"
         };
 
@@ -232,7 +362,7 @@ public partial class MainWindow : Window
         UpdateSelectionBar();
     }
 
-    private static void StaggerCard(object sender, ItemsControl owner)
+    private void StaggerCard(object sender, ItemsControl owner)
     {
         if (sender is not Border card) return;
         var parent = VisualTreeHelper.GetParent(card);

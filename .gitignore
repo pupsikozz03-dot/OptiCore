@@ -5,3 +5,4 @@ backups/
 .vs/
 *.user
 *.zip
+settings.json
