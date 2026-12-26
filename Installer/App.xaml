@@ -20,12 +20,13 @@
         <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
         <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
         <SolidColorBrush x:Key="AccentDimBrush" Color="{StaticResource AccentDimColor}"/>
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="BorderSubtleBrush" Color="#1FFFFFFF"/>
         <SolidColorBrush x:Key="BorderStrongBrush" Color="#33FFFFFF"/>
 
         <Style x:Key="PrimaryBtn" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="MinHeight" Value="40"/>

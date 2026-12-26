@@ -9,6 +9,7 @@
     <AssemblyName>OptiCore</AssemblyName>
     <RootNamespace>OptiCore</RootNamespace>
     <ApplicationIcon>Assets\opticore.ico</ApplicationIcon>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Installer\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

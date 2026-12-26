@@ -10,6 +10,7 @@
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
         Width="440" Height="560"
+        Opacity="0"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen">
 
@@ -31,17 +32,26 @@
                 </Button.Template>
             </Button>
 
-            <!-- HERO ICON + TITLE (animates from center to top-left on Step 3) -->
-            <StackPanel x:Name="HeroHeader" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,70,0,0" RenderTransformOrigin="0.5,0.5">
+            <!-- HERO ICON (centers on Step 1/2, shrinks to top-left on Step 3) -->
+            <Image x:Name="HeroIcon" Source="pack://application:,,,/Assets/opticore_icon.png" Width="96" Height="96" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,68,0,0" RenderTransformOrigin="0.5,0.5">
+                <Image.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="IconScale" ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform x:Name="IconTranslate" X="0" Y="0"/>
+                    </TransformGroup>
+                </Image.RenderTransform>
+            </Image>
+
+            <!-- HERO TITLE (below icon on Step 1/2, moves to RIGHT of icon on Step 3) -->
+            <StackPanel x:Name="HeroTitleBox" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,178,0,0" RenderTransformOrigin="0.5,0.5">
                 <StackPanel.RenderTransform>
                     <TransformGroup>
-                        <ScaleTransform x:Name="HeroScale" ScaleX="1" ScaleY="1"/>
-                        <TranslateTransform x:Name="HeroTranslate" X="0" Y="0"/>
+                        <ScaleTransform x:Name="TitleScale" ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform x:Name="TitleTranslate" X="0" Y="0"/>
                     </TransformGroup>
                 </StackPanel.RenderTransform>
-                <Image Source="pack://application:,,,/Assets/opticore_icon.png" Width="96" Height="96" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center"/>
-                <TextBlock Text="OptiCore" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,14,0,2"/>
-                <TextBlock x:Name="HeroSubtitle" Text="Оптимизатор Windows 10 / 11" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="OptiCore" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="HeroSubtitle" Text="Оптимизатор Windows 10 / 11" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
             </StackPanel>
 
             <!-- STEP 1: WELCOME / INSTALL -->
@@ -101,7 +111,7 @@
             </Grid>
 
             <!-- STEP 3: SETTINGS + LAUNCH -->
-            <Grid x:Name="PanelStep3" Visibility="Collapsed" Margin="0,84,0,0">
+            <Grid x:Name="PanelStep3" Visibility="Collapsed" Margin="0,58,0,0">
                 <Grid.RenderTransform>
                     <TranslateTransform x:Name="Step3Translate" Y="24"/>
                 </Grid.RenderTransform>

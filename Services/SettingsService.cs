@@ -47,12 +47,12 @@ public static class SettingsService
 
     public static void ApplyAccentTheme(string themeKey)
     {
-        var (mainHex, hoverHex, dimHex) = themeKey switch
+        var (mainHex, hoverHex, dimHex, textHex) = themeKey switch
         {
-            "orange" => ("#EA580C", "#F97316", "#29EA580C"),
-            "emerald" => ("#10B981", "#34D399", "#2910B981"),
-            "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1"),
-            _ => ("#DC2626", "#EF4444", "#29DC2626"),
+            "orange" => ("#EA580C", "#F97316", "#29EA580C", "#FFFFFF"),
+            "emerald" => ("#10B981", "#34D399", "#2910B981", "#FFFFFF"),
+            "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1", "#0D0B0C"),
+            _ => ("#DC2626", "#EF4444", "#29DC2626", "#FFFFFF"),
         };
 
         var res = Application.Current.Resources;
@@ -62,5 +62,6 @@ public static class SettingsService
         res["AccentBrush"] = new SolidColorBrush((Color)res["AccentColor"]);
         res["AccentHoverBrush"] = new SolidColorBrush((Color)res["AccentHoverColor"]);
         res["AccentDimBrush"] = new SolidColorBrush((Color)res["AccentDimColor"]);
+        res["AccentTextBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(textHex));
     }
 }

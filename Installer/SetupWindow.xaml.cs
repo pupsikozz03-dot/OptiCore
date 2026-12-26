@@ -34,6 +34,8 @@ public partial class SetupWindow : Window
 
     private void SetupWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = Ease });
+
         _hasDotNet8 = CheckDotNet8DesktopRuntime();
         if (_hasDotNet8)
         {
@@ -76,9 +78,11 @@ public partial class SetupWindow : Window
             DragMove();
     }
 
-    private void BtnClose_Click(object sender, RoutedEventArgs e)
+    private async void BtnClose_Click(object sender, RoutedEventArgs e)
     {
         _cts?.Cancel();
+        BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = Ease });
+        await Task.Delay(160);
         Close();
     }
 
@@ -203,12 +207,17 @@ public partial class SetupWindow : Window
         PanelStep2.Visibility = Visibility.Collapsed;
         HeroSubtitle.Visibility = Visibility.Collapsed;
 
-        // Shrink HeroHeader and move smoothly to top-left corner
+        // Shrink Icon to top-left and move Title to the RIGHT of Icon
         var dur = TimeSpan.FromMilliseconds(420);
-        HeroScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, 0.50, dur) { EasingFunction = Ease });
-        HeroScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, 0.50, dur) { EasingFunction = Ease });
-        HeroTranslate.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, -135, dur) { EasingFunction = Ease });
-        HeroTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -92, dur) { EasingFunction = Ease });
+        IconScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, 0.42, dur) { EasingFunction = Ease });
+        IconScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, 0.42, dur) { EasingFunction = Ease });
+        IconTranslate.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, -172, dur) { EasingFunction = Ease });
+        IconTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -96, dur) { EasingFunction = Ease });
+
+        TitleScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, 0.68, dur) { EasingFunction = Ease });
+        TitleScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, 0.68, dur) { EasingFunction = Ease });
+        TitleTranslate.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, -98, dur) { EasingFunction = Ease });
+        TitleTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -172, dur) { EasingFunction = Ease });
 
         await Task.Delay(180);
 
@@ -225,12 +234,12 @@ public partial class SetupWindow : Window
         if (!IsLoaded || sender is not RadioButton rb) return;
         _selectedTheme = rb.Tag?.ToString() ?? "crimson";
 
-        var (mainHex, hoverHex, dimHex) = _selectedTheme switch
+        var (mainHex, hoverHex, dimHex, textHex) = _selectedTheme switch
         {
-            "orange" => ("#EA580C", "#F97316", "#29EA580C"),
-            "emerald" => ("#10B981", "#34D399", "#2910B981"),
-            "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1"),
-            _ => ("#DC2626", "#EF4444", "#29DC2626"),
+            "orange" => ("#EA580C", "#F97316", "#29EA580C", "#FFFFFF"),
+            "emerald" => ("#10B981", "#34D399", "#2910B981", "#FFFFFF"),
+            "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1", "#0D0B0C"),
+            _ => ("#DC2626", "#EF4444", "#29DC2626", "#FFFFFF"),
         };
 
         var res = Application.Current.Resources;
@@ -240,6 +249,7 @@ public partial class SetupWindow : Window
         res["AccentBrush"] = new SolidColorBrush((Color)res["AccentColor"]);
         res["AccentHoverBrush"] = new SolidColorBrush((Color)res["AccentHoverColor"]);
         res["AccentDimBrush"] = new SolidColorBrush((Color)res["AccentDimColor"]);
+        res["AccentTextBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(textHex));
     }
 
     private static void CreateDesktopShortcut(string targetExe)
@@ -258,7 +268,7 @@ public partial class SetupWindow : Window
         catch { }
     }
 
-    private void BtnLaunch_Click(object sender, RoutedEventArgs e)
+    private async void BtnLaunch_Click(object sender, RoutedEventArgs e)
     {
         bool anim = ChkAnimations.IsChecked == true;
         bool backup = ChkAutoBackup.IsChecked == true;
@@ -281,6 +291,8 @@ public partial class SetupWindow : Window
         if (File.Exists(exePath))
             Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = true });
 
+        BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = Ease });
+        await Task.Delay(180);
         Close();
     }
 }
