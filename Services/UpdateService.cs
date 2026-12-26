@@ -16,7 +16,7 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.1.2";
+    public const string CurrentVersion = "v1.1.3";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     public static async Task<UpdateInfo> CheckForUpdateAsync()

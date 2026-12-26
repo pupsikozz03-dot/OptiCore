@@ -146,9 +146,8 @@
         </Setter>
     </Style>
 
-    <!-- Base Window & Text -->
+    <!-- Base Window & Text (do not set Foreground on TextBlock style so Button/Control Foreground inherits properly) -->
     <Style TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         <Setter Property="FontFamily" Value="pack://application:,,,/Fonts/#Rubik"/>
     </Style>
 
@@ -165,7 +164,7 @@
                             </Border.RenderTransform>
                             <Grid>
                                 <Border x:Name="Fill" CornerRadius="5" Background="{DynamicResource AccentBrush}" Opacity="0"/>
-                                <Path x:Name="CheckMark" Data="M 4.5,10.5 L 8.5,14.5 L 15.5,6.5" Stroke="#FFFFFF" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                <Path x:Name="CheckMark" Data="M 4.5,10.5 L 8.5,14.5 L 15.5,6.5" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
                                     <Path.RenderTransform>
                                         <ScaleTransform x:Name="CheckScale" ScaleX="0.4" ScaleY="0.4"/>
                                     </Path.RenderTransform>
@@ -186,10 +185,10 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
