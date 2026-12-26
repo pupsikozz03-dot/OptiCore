@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>OptiCoreSetup</AssemblyName>
+    <RootNamespace>OptiCoreSetup</RootNamespace>
+    <ApplicationIcon>..\Assets\opticore.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    <Resource Include="..\Fonts\Rubik.ttf" Link="Fonts\Rubik.ttf" />
+    <Resource Include="..\Assets\opticore_icon.png" Link="Assets\opticore_icon.png" />
+    <Resource Include="..\Assets\opticore.ico" Link="Assets\opticore.ico" />
+    <EmbeddedResource Include="..\bin\payload\OptiCore.exe" Link="Payload\OptiCore.exe" />
+  </ItemGroup>
+
+</Project>

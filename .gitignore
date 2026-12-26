@@ -6,3 +6,4 @@ backups/
 *.user
 *.zip
 settings.json
+installer_out/
