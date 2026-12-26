@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         _settings.AccentTheme = rb.Tag?.ToString() ?? "crimson";
         SettingsService.ApplyAccentTheme(_settings.AccentTheme);
         SettingsService.Save(_settings);
+        RefreshLiveMetrics();
         SetStatus("Цветовая тема обновлена.");
     }
 
@@ -269,9 +270,9 @@ public partial class MainWindow : Window
             bar.Value = target;
         }
 
-        if (pct >= 85) bar.Foreground = (Brush)FindResource("DangerBrush");
-        else if (pct >= 70) bar.Foreground = (Brush)FindResource("WarnBrush");
-        else bar.Foreground = (Brush)FindResource("AccentBrush");
+        if (pct >= 85) bar.SetResourceReference(Control.ForegroundProperty, "DangerBrush");
+        else if (pct >= 70) bar.SetResourceReference(Control.ForegroundProperty, "WarnBrush");
+        else bar.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
     }
 
     private void SetStatus(string text)
@@ -368,8 +369,8 @@ public partial class MainWindow : Window
         var parent = VisualTreeHelper.GetParent(card);
         int idx = parent != null ? owner.ItemContainerGenerator.IndexFromContainer(parent) : 0;
         if (idx < 0) idx = 0;
-        int delay = Math.Min(idx, 14) * 35;
-        AnimateElementIn(card, fromY: 16, durationMs: 260, delayMs: delay, fromOpacity: 0);
+        int delay = Math.Min(idx, 10) * 14;
+        AnimateElementIn(card, fromY: 10, durationMs: 170, delayMs: delay, fromOpacity: 0);
     }
 
     private void PresetCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, PresetsList);
@@ -422,8 +423,8 @@ public partial class MainWindow : Window
         var parent = VisualTreeHelper.GetParent(card);
         int idx = parent != null ? TweaksList.ItemContainerGenerator.IndexFromContainer(parent) : 0;
         if (idx < 0) idx = 0;
-        int delay = Math.Min(idx, 14) * 32;
-        AnimateElementIn(card, fromY: 18, durationMs: 260, delayMs: delay, fromOpacity: 0);
+        int delay = Math.Min(idx, 10) * 12;
+        AnimateElementIn(card, fromY: 10, durationMs: 160, delayMs: delay, fromOpacity: 0);
     }
 
     private void UpdateSelectionBar()
