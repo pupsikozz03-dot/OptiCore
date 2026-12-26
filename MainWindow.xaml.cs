@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly List<TweakItem> _allTweaks;
     private readonly List<PresetSpec> _presets;
     private readonly List<CleanupTarget> _cleanupTargets;
+    private List<BloatAppItem> _bloatApps = [];
     private readonly DispatcherTimer _metricsTimer;
     private AppSettings _settings;
     private UpdateInfo? _pendingUpdate;
@@ -135,6 +136,7 @@ public partial class MainWindow : Window
         UpdateAdminBadge(hw.IsAdmin);
 
         RefreshLiveMetrics();
+        UpdateOptimizationGauges();
         _metricsTimer.Start();
         ApplyTweakFilter();
         LoadStartup();
@@ -401,6 +403,7 @@ public partial class MainWindow : Window
             ["dashboard"] = PanelDashboard,
             ["tweaks"] = PanelTweaks,
             ["cleanup"] = PanelCleanup,
+            ["debloat"] = PanelDebloat,
             ["startup"] = PanelStartup,
             ["history"] = PanelHistory,
             ["settings"] = PanelSettings,
@@ -427,6 +430,7 @@ public partial class MainWindow : Window
         {
             "tweaks" => "Твики оптимизации Windows",
             "cleanup" => "Очистка диска и освобождение ОЗУ",
+            "debloat" => "Удаление встроенных приложений",
             "startup" => "Менеджер автозагрузки",
             "history" => "Бэкап и журнал операций",
             "settings" => "Настройки приложения",
@@ -434,6 +438,7 @@ public partial class MainWindow : Window
         };
 
         if (tag == "cleanup") _ = RescanCleanupAsync();
+        if (tag == "debloat") _ = LoadBloatwareAsync();
         if (tag == "startup") LoadStartup();
         if (tag == "history") LoadHistory();
     }
@@ -472,8 +477,244 @@ public partial class MainWindow : Window
 
     private void PresetCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, PresetsList);
     private void CleanupCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, CleanupList);
+    private void DebloatCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, DebloatList);
     private void StartupCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, StartupList);
     private void HistoryCard_Loaded(object sender, RoutedEventArgs e) => StaggerCard(sender, HistoryList);
+
+    private void UpdateOptimizationGauges()
+    {
+        int pct = OptimizerService.ComputeOptimizationPercent(_allTweaks);
+        SidebarGauge.Value = pct;
+        DashGauge.Value = pct;
+        TxtSidebarGaugeSub.Text = pct >= 80 ? "Отлично" : (pct >= 45 ? "Средне" : "Базовая");
+    }
+
+    // --- UWP Debloater ---
+    private async Task LoadBloatwareAsync()
+    {
+        BtnRefreshBloat.IsEnabled = false;
+        SetStatus("Поиск встроенных приложений Windows...");
+        _bloatApps = await Task.Run(OptimizerService.ScanBloatware);
+        DebloatList.ItemsSource = _bloatApps;
+        BtnRefreshBloat.IsEnabled = true;
+        int count = _bloatApps.Count(x => x.IsInstalled);
+        SetStatus($"Найдено встроенных приложений: {count}");
+    }
+
+    private async void BtnRefreshBloat_Click(object sender, RoutedEventArgs e) => await LoadBloatwareAsync();
+
+    private void BtnSelectInstalledBloat_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var app in _bloatApps.Where(x => x.IsInstalled))
+            app.IsSelected = true;
+    }
+
+    private async void BtnRemoveBloat_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _bloatApps.Where(x => x.IsSelected && x.IsInstalled).ToList();
+        if (selected.Count == 0)
+        {
+            SetStatus("Выберите хотя бы одно установленное приложение.");
+            return;
+        }
+        BtnRemoveBloat.IsEnabled = false;
+        SetStatus($"Удаление {selected.Count} приложений...");
+        var (removed, total) = await Task.Run(() => OptimizerService.RemoveBloatware(selected));
+        await LoadBloatwareAsync();
+        BtnRemoveBloat.IsEnabled = true;
+        LoadHistory();
+        SetStatus($"Удалено приложений: {removed} из {total}.");
+    }
+
+    // --- Interactive Optimization Quiz ---
+    private sealed record QuizQuestion(string Text, string Hint, string YesLabel, string NoLabel);
+
+    private static readonly QuizQuestion[] QuizQuestions =
+    [
+        new("Ты играешь в игры на этом ПК?", "Включим игровой режим, приоритет видеокарты и процессора, а также уберём задержки сети и мыши.", "Да, играю", "Нет, только работа и браузер"),
+        new("Пользуешься ли ты поиском файлов в меню «Пуск»?", "Если не пользуешься — отключим фоновую индексацию диска, чтобы она не грузила процессор и диск.", "Да, нужен", "Нет, почти не пользуюсь"),
+        new("Нужны ли тебе виджеты новостей, погоды и панель Xbox?", "Эти сервисы постоянно сидят в памяти. Если они не нужны — отключим их.", "Оставь", "Убери лишнее"),
+        new("Пользуешься ли ты спящим режимом (гибернацией)?", "Если всегда выключаешь ПК, отключение гибернации освободит несколько гигабайт на системном диске.", "Да, пользуюсь", "Нет, всегда выключаю ПК"),
+        new("Отключить фоновую работу браузеров Edge и Chrome?", "Браузеры любят оставаться в памяти даже после закрытия. Отключение сэкономит до 500–800 МБ ОЗУ.", "Да, отключи фон", "Нет, оставь"),
+        new("Очистить временные файлы, кэш обновлений и кэш Steam / Discord / Epic?", "Безопасно удалит накопившийся мусор и кэш шейдеров, освободив место на диске.", "Да, очистить мусор", "Не нужно"),
+    ];
+
+    private int _quizIndex;
+    private readonly bool[] _quizAnswers = new bool[6];
+    private List<TweakItem> _quizTweaks = [];
+    private bool _quizRunCleanup;
+
+    private void BtnStartQuiz_Click(object sender, RoutedEventArgs e)
+    {
+        _quizIndex = 0;
+        QuizPanelQuestion.Visibility = Visibility.Visible;
+        QuizPanelReview.Visibility = Visibility.Collapsed;
+        QuizPanelProgress.Visibility = Visibility.Collapsed;
+        QuizPanelResult.Visibility = Visibility.Collapsed;
+        ShowQuizQuestion();
+        QuizOverlay.Visibility = Visibility.Visible;
+        AnimateElementIn(QuizOverlay, fromY: 0, durationMs: 220, fromOpacity: 0);
+    }
+
+    private void ShowQuizQuestion()
+    {
+        var q = QuizQuestions[_quizIndex];
+        TxtQuizStep.Text = $"Вопрос {_quizIndex + 1} из {QuizQuestions.Length}";
+        TxtQuizQuestion.Text = q.Text;
+        TxtQuizHint.Text = q.Hint;
+        BtnQuizYes.Content = q.YesLabel;
+        BtnQuizNo.Content = q.NoLabel;
+        AnimateElementIn(QuizPanelQuestion, fromY: 12, durationMs: 200);
+    }
+
+    private void BtnQuizAnswer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn) return;
+        _quizAnswers[_quizIndex] = btn.Tag?.ToString() == "yes";
+        _quizIndex++;
+        if (_quizIndex < QuizQuestions.Length)
+        {
+            ShowQuizQuestion();
+        }
+        else
+        {
+            BuildQuizReview();
+        }
+    }
+
+    private void BuildQuizReview()
+    {
+        var ids = new HashSet<string>
+        {
+            "power_high_perf",
+            "fast_menus",
+            "disable_bg_apps",
+            "visual_fx_perf",
+            "disable_transparency",
+            "disable_tips",
+            "disable_telemetry",
+            "privacy_ads_search",
+            "disable_wer",
+            "ssd_lastaccess_off",
+            "fast_shutdown",
+            "trim_ram_now",
+        };
+
+        // Q0: Gaming?
+        if (_quizAnswers[0])
+        {
+            ids.Add("enable_game_mode");
+            ids.Add("enable_hags");
+            ids.Add("mmcss_gaming");
+            ids.Add("raw_mouse_input");
+            ids.Add("net_throttling_off");
+            ids.Add("nagle_off");
+            ids.Add("timer_bcdedit");
+            ids.Add("usb_net_power_off");
+            ids.Add("disable_sticky_keys");
+        }
+        // Q1: Uses Windows Search? (No -> disable WSearch & SysMain)
+        if (!_quizAnswers[1])
+        {
+            ids.Add("disable_wsearch");
+            ids.Add("disable_sysmain");
+        }
+        // Q2: Keep Widgets/Xbox? (No -> disable)
+        if (!_quizAnswers[2])
+        {
+            ids.Add("disable_gamedvr");
+            ids.Add("disable_widgets_news");
+        }
+        // Q3: Uses Hibernation? (No -> disable)
+        if (!_quizAnswers[3])
+        {
+            ids.Add("disable_hibernation");
+        }
+        // Q4: Disable Browser background? (Yes -> disable)
+        if (_quizAnswers[4])
+        {
+            ids.Add("browser_bg_off");
+        }
+        // Q5: Cleanup?
+        _quizRunCleanup = _quizAnswers[5];
+
+        _quizTweaks = _allTweaks.Where(t => ids.Contains(t.Id)).ToList();
+        var lines = _quizTweaks.Select(t => $"• {t.Title}").ToList();
+        if (_quizRunCleanup)
+            lines.Add("• Очистка временных файлов, кэша шейдеров и кэша Steam / Discord / Epic");
+
+        TxtQuizSummary.Text = string.Join("\n", lines);
+        QuizPanelQuestion.Visibility = Visibility.Collapsed;
+        QuizPanelReview.Visibility = Visibility.Visible;
+        AnimateElementIn(QuizPanelReview, fromY: 14, durationMs: 220);
+    }
+
+    private async void BtnQuizAccept_Click(object sender, RoutedEventArgs e)
+    {
+        QuizPanelReview.Visibility = Visibility.Collapsed;
+        QuizPanelProgress.Visibility = Visibility.Visible;
+        AnimateElementIn(QuizPanelProgress, fromY: 12, durationMs: 200);
+
+        int beforePct = OptimizerService.ComputeOptimizationPercent(_allTweaks);
+        int totalSteps = _quizTweaks.Count + (_quizRunCleanup ? 1 : 0);
+        int done = 0;
+        bool needReboot = false;
+        int okCount = 0;
+        var logLines = new List<string>();
+        TxtQuizLiveLog.Text = "";
+        QuizProgressBar.Value = 0;
+
+        await Task.Run(OptimizerService.CreateRegistryBackup);
+
+        foreach (var tweak in _quizTweaks)
+        {
+            TxtQuizLiveAction.Text = $"Применяю: {tweak.Title}...";
+            var (ok, msg) = await Task.Run(() => tweak.ApplyFn());
+            tweak.RefreshStatus();
+            if (ok)
+            {
+                okCount++;
+                if (tweak.RequiresReboot) needReboot = true;
+            }
+            done++;
+            QuizProgressBar.Value = totalSteps > 0 ? done * 100.0 / totalSteps : 100;
+            logLines.Add($"{(ok ? "✓" : "✕")} {tweak.Title} — {msg}");
+            TxtQuizLiveLog.Text = string.Join("\n", logLines);
+            QuizLogScroll.ScrollToEnd();
+        }
+
+        if (_quizRunCleanup)
+        {
+            TxtQuizLiveAction.Text = "Очистка временных файлов и кэша лаунчеров...";
+            double freed = await Task.Run(() => OptimizerService.RunCleanup(_cleanupTargets, emptyRecycleBin: true));
+            done++;
+            QuizProgressBar.Value = 100;
+            logLines.Add($"✓ Очистка мусора — освобождено ~{freed:0.##} МБ");
+            TxtQuizLiveLog.Text = string.Join("\n", logLines);
+            QuizLogScroll.ScrollToEnd();
+        }
+
+        int afterPct = OptimizerService.ComputeOptimizationPercent(_allTweaks);
+        int delta = Math.Max(0, afterPct - beforePct);
+        UpdateOptimizationGauges();
+        RefreshLiveMetrics();
+        LoadHistory();
+
+        QuizPanelProgress.Visibility = Visibility.Collapsed;
+        QuizPanelResult.Visibility = Visibility.Visible;
+        QuizResultGauge.Value = afterPct;
+        TxtQuizResultDelta.Text = $"+{delta}% к оптимизации";
+        TxtQuizResultDetails.Text = $"Выполнено шагов: {okCount} из {_quizTweaks.Count}" + (_quizRunCleanup ? " + очистка диска" : "");
+
+        QuizRebootBox.Visibility = needReboot ? Visibility.Visible : Visibility.Collapsed;
+        BtnQuizRebootNow.Visibility = needReboot ? Visibility.Visible : Visibility.Collapsed;
+        AnimateElementIn(QuizPanelResult, fromY: 14, durationMs: 260);
+    }
+
+    private void BtnCloseQuiz_Click(object sender, RoutedEventArgs e)
+    {
+        QuizOverlay.Visibility = Visibility.Collapsed;
+    }
 
     private async void BtnTurboBoost_Click(object sender, RoutedEventArgs e)
     {
@@ -621,6 +862,7 @@ public partial class MainWindow : Window
         BtnApplySelected.IsEnabled = true;
 
         SetStatus($"Готово: применено {res.Succeeded} из {res.Total}." + (res.Succeeded < res.Total ? " Часть твиков требует запуска от имени Администратора." : ""));
+        UpdateOptimizationGauges();
         ShowRebootBannerIfNeeded(res);
         LoadHistory();
     }
@@ -637,6 +879,7 @@ public partial class MainWindow : Window
         btn.IsEnabled = true;
 
         SetStatus(res.Succeeded > 0 ? $"Откат выполнен: {item.Title}" : $"Не удалось откатить: {item.Title} (проверьте права Админа)");
+        UpdateOptimizationGauges();
         ShowRebootBannerIfNeeded(res);
         LoadHistory();
     }
@@ -655,6 +898,7 @@ public partial class MainWindow : Window
         btn.IsEnabled = true;
 
         SetStatus($"Профиль «{preset.Title}»: применено {res.Succeeded} из {res.Total}.");
+        UpdateOptimizationGauges();
         ShowRebootBannerIfNeeded(res);
         RefreshLiveMetrics();
         LoadHistory();

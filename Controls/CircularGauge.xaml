@@ -1,0 +1,9 @@
+<UserControl x:Class="OptiCore.Controls.CircularGauge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Ellipse Stroke="#18FFFFFF" StrokeThickness="{Binding StrokeWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+        <Path x:Name="ArcPath" Stroke="{DynamicResource AccentBrush}" StrokeThickness="{Binding StrokeWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        <TextBlock x:Name="TxtPercent" Text="0%" FontWeight="Bold" FontSize="{Binding ValueFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Grid>
+</UserControl>

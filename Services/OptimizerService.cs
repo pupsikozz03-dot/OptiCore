@@ -110,6 +110,24 @@ public sealed class HistoryEntry
     public string Summary { get; set; } = "";
 }
 
+public sealed class BloatAppItem : INotifyPropertyChanged
+{
+    private bool _isSelected;
+    public string PackageId { get; init; } = "";
+    public string Title { get; init; } = "";
+    public string Description { get; init; } = "";
+    public bool IsInstalled { get; init; }
+    public string StatusLabel => IsInstalled ? "Установлено" : "Не найдено";
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set { _isSelected = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected))); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
 public sealed class ExecutionBatchResult
 {
     public int Succeeded { get; init; }
@@ -754,6 +772,47 @@ public static class OptimizerService
                 CheckFn = () => Equals(GetReg(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled"), 0)
             },
 
+            new()
+            {
+                Id = "usb_net_power_off",
+                Category = "gaming",
+                Title = "Отключить энергосбережение USB и сетевой карты",
+                Description = "Запрещает Windows усыплять USB-порты (мышь/гарнитура) и сетевой адаптер — убирает микрофризы и обрывы.",
+                Risk = "safe",
+                RequiresAdmin = true,
+                RequiresReboot = false,
+                ApplyFn = () =>
+                {
+                    RunCmd("powercfg", "/setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0");
+                    RunCmd("powercfg", "/setactive SCHEME_CURRENT");
+                    const string netClass = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}";
+                    int updated = 0;
+                    try
+                    {
+                        using var root = Registry.LocalMachine.OpenSubKey(netClass, false);
+                        if (root != null)
+                        {
+                            foreach (var sub in root.GetSubKeyNames())
+                            {
+                                if (sub.Length != 4) continue;
+                                var r = SetReg(Registry.LocalMachine, $"{netClass}\\{sub}", "PnPCapabilities", 24);
+                                if (r.ok) updated++;
+                            }
+                        }
+                    }
+                    catch { }
+                    return updated > 0
+                        ? (true, $"Энергосбережение USB и {updated} сетевых адаптеров отключено")
+                        : (false, "Требуются права администратора");
+                },
+                RevertFn = () =>
+                {
+                    RunCmd("powercfg", "/setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 1");
+                    RunCmd("powercfg", "/setactive SCHEME_CURRENT");
+                    return (true, "Энергосбережение USB возвращено");
+                },
+            },
+
             // --- MEMORY ---
             new()
             {
@@ -896,6 +955,7 @@ public static class OptimizerService
         string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         return
         [
             new() { Id = "user_temp", Title = "Временные файлы пользователя (%TEMP%)", FolderPath = Path.GetTempPath(), Pattern = "*", RequiresAdmin = false },
@@ -906,6 +966,9 @@ public static class OptimizerService
             new() { Id = "dx_shader_cache", Title = "Кэш шейдеров DirectX (D3DSCache)", FolderPath = Path.Combine(localAppData, "D3DSCache"), Pattern = "*", RequiresAdmin = false },
             new() { Id = "nv_shader_cache", Title = "Кэш шейдеров NVIDIA (DXCache)", FolderPath = Path.Combine(localAppData, @"NVIDIA\DXCache"), Pattern = "*", RequiresAdmin = false },
             new() { Id = "amd_shader_cache", Title = "Кэш шейдеров AMD (DxCache)", FolderPath = Path.Combine(localAppData, @"AMD\DxCache"), Pattern = "*", RequiresAdmin = false },
+            new() { Id = "steam_cache", Title = "Кэш браузера Steam (htmlcache)", FolderPath = Path.Combine(localAppData, @"Steam\htmlcache"), Pattern = "*", RequiresAdmin = false },
+            new() { Id = "discord_cache", Title = "Кэш Discord (Cache)", FolderPath = Path.Combine(appData, @"discord\Cache"), Pattern = "*", RequiresAdmin = false },
+            new() { Id = "epic_cache", Title = "Кэш Epic Games Launcher (webcache)", FolderPath = Path.Combine(localAppData, @"EpicGamesLauncher\Saved\webcache_4430"), Pattern = "*", RequiresAdmin = false },
         ];
     }
 
@@ -1112,6 +1175,79 @@ public static class OptimizerService
             File.WriteAllText(HistoryPath, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { }
+    }
+
+    public static int ComputeOptimizationPercent(IEnumerable<TweakItem> tweaks)
+    {
+        var checkable = tweaks.Where(t => t.CheckFn != null).ToList();
+        if (checkable.Count == 0) return 0;
+        int active = checkable.Count(t => t.IsApplied);
+        return (int)Math.Round(active * 100.0 / checkable.Count);
+    }
+
+    // --- UWP Debloater ---
+    private static readonly (string pkg, string title, string desc)[] BloatCatalog =
+    [
+        ("Microsoft.XboxApp", "Xbox App", "Приложение Xbox для консоли и подписок"),
+        ("Microsoft.XboxGamingOverlay", "Xbox Game Bar", "Оверлей Xbox (часто вызывает просадки FPS)"),
+        ("Clipchamp.Clipchamp", "Microsoft Clipchamp", "Встроенный видеоредактор"),
+        ("Microsoft.BingNews", "Новости (Bing News)", "Лента новостей Microsoft"),
+        ("Microsoft.BingWeather", "Погода (Bing Weather)", "Встроенный виджет и приложение погоды"),
+        ("Microsoft.MicrosoftSolitaireCollection", "Пасьянс Solitaire", "Встроенные карточные игры с рекламой"),
+        ("MicrosoftTeams", "Microsoft Teams", "Корпоративный мессенджер (висит в фоне)"),
+        ("Microsoft.549981C3F5F10", "Cortana", "Голосовой ассистент (не работает в РФ)"),
+        ("Microsoft.WindowsMaps", "Карты Windows", "Встроенное приложение карт"),
+        ("Microsoft.WindowsFeedbackHub", "Центр отзывов (Feedback Hub)", "Сбор отзывов и диагностики Microsoft"),
+        ("Microsoft.People", "Люди (People)", "Встроенная адресная книга"),
+        ("Microsoft.YourPhone", "Связь с телефоном", "Синхронизация смартфона с ПК в фоне"),
+        ("Microsoft.GetHelp", "Техническая поддержка (Get Help)", "Встроенная справка Microsoft"),
+    ];
+
+    public static List<BloatAppItem> ScanBloatware()
+    {
+        var (_, outStr, _) = RunPs("Get-AppxPackage | Select-Object -ExpandProperty Name", 15000);
+        var installed = new HashSet<string>(
+            outStr.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()),
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        var result = new List<BloatAppItem>();
+        foreach (var (pkg, title, desc) in BloatCatalog)
+        {
+            result.Add(new BloatAppItem
+            {
+                PackageId = pkg,
+                Title = title,
+                Description = desc,
+                IsInstalled = installed.Any(n => n.Contains(pkg, StringComparison.OrdinalIgnoreCase)),
+            });
+        }
+        return result;
+    }
+
+    public static (int removed, int total) RemoveBloatware(IEnumerable<BloatAppItem> selected)
+    {
+        var list = selected.Where(x => x.IsInstalled).ToList();
+        int ok = 0;
+        var summary = new List<string>();
+        foreach (var app in list)
+        {
+            var (c, _, _) = RunPs($"Get-AppxPackage *{app.PackageId}* | Remove-AppxPackage -ErrorAction SilentlyContinue", 25000);
+            if (c == 0) ok++;
+            summary.Add($"{(c == 0 ? "✓" : "✕")} {app.Title}");
+        }
+        if (list.Count > 0)
+        {
+            AppendHistory(new HistoryEntry
+            {
+                Timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                Action = "DEBLOAT",
+                Count = list.Count,
+                Succeeded = ok,
+                Summary = string.Join(", ", summary),
+            });
+        }
+        return (ok, list.Count);
     }
 
     public static (bool ok, string msg) TurboBoost()

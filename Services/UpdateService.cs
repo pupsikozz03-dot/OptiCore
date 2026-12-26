@@ -16,16 +16,16 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.2.0";
+    public const string CurrentVersion = "v1.3.0";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     private const string FallbackChangelog =
-        "• Очистка кэша шейдеров (DirectX D3DSCache, NVIDIA DXCache, AMD DxCache)\n" +
-        "• Твик таймера bcdedit (disabledynamictick yes) для стабильного фреймтайма\n" +
-        "• Отключение фонового режима Edge и Chrome (экономия 500–800 МБ ОЗУ)\n" +
-        "• Оптимизация SSD: отключение NTFS LastAccessTime и кнопка SSD TRIM\n" +
-        "• Кнопка «Турбо-режим (Игровой буст)» — очистка фона, DNS и RAM в 1 клик\n" +
-        "• Окно «Что нового» после каждого обновления";
+        "• Интерактивный опросник «Подобрать оптимизацию» простым языком + пошаговый прогресс и итоговое колесо %\n" +
+        "• Круговые индикаторы индекса оптимизации (%) на главной и в боковом меню\n" +
+        "• Вкладка «Удаление хлама» (UWP Debloater) с выбором приложений Windows\n" +
+        "• Очистка кэша Steam (htmlcache), Discord (Cache) и Epic Games (webcache)\n" +
+        "• Твик отключения энергосбережения USB и сетевой карты\n" +
+        "• Отцентрированы галочки во всех чекбоксах";
 
     public static async Task<string> GetCurrentReleaseNotesAsync()
     {

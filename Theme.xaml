@@ -164,7 +164,7 @@
                             </Border.RenderTransform>
                             <Grid>
                                 <Border x:Name="Fill" CornerRadius="5" Background="{DynamicResource AccentBrush}" Opacity="0"/>
-                                <Path x:Name="CheckMark" Data="M 4.5,10.5 L 8.5,14.5 L 15.5,6.5" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                <Path x:Name="CheckMark" Data="M 0,4.5 L 3.8,8.3 L 10.5,0.5" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
                                     <Path.RenderTransform>
                                         <ScaleTransform x:Name="CheckScale" ScaleX="0.4" ScaleY="0.4"/>
                                     </Path.RenderTransform>

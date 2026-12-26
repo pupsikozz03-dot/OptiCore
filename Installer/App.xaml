@@ -91,7 +91,7 @@
                             <Border x:Name="Box" Width="20" Height="20" CornerRadius="6" Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1.4">
                                 <Grid>
                                     <Border x:Name="Fill" CornerRadius="5" Background="{DynamicResource AccentBrush}" Opacity="0"/>
-                                    <Path x:Name="Mark" Data="M 4,10 L 8,14 L 15,6" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0"/>
+                                    <Path x:Name="Mark" Data="M 0,4 L 3.5,7.5 L 9.5,0.5" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0"/>
                                 </Grid>
                             </Border>
                             <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
