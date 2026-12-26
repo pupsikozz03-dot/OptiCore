@@ -45,7 +45,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.1.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.1.1 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
