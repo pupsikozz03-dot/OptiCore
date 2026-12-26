@@ -31,16 +31,15 @@
         <!-- CUSTOM TITLEBAR -->
         <Border Grid.Row="0" Background="{StaticResource BgCanvasBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="14,0">
             <DockPanel LastChildFill="False">
-                <Image DockPanel.Dock="Left" Source="pack://application:,,,/Assets/opticore_icon.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnWinMin" Style="{StaticResource CaptionButton}" ToolTip="Свернуть" Click="BtnWinMin_Click">
-                        <Path Data="M 1,5 L 9,5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="10" Height="10" VerticalAlignment="Center"/>
+                        <Path Data="M 1.5,6 L 10.5,6" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="12" Height="12" VerticalAlignment="Center"/>
                     </Button>
                     <Button x:Name="BtnWinMax" Style="{StaticResource CaptionButton}" ToolTip="Развернуть" Click="BtnWinMax_Click">
-                        <Border Width="9.5" Height="9.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" BorderThickness="1.6" CornerRadius="2.5"/>
+                        <Border Width="11.5" Height="11.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" BorderThickness="2.3" CornerRadius="3.5"/>
                     </Button>
                     <Button x:Name="BtnWinClose" Style="{StaticResource CaptionCloseButton}" ToolTip="Закрыть" Click="BtnWinClose_Click">
-                        <Path Data="M 1.5,1.5 L 8.5,8.5 M 8.5,1.5 L 1.5,8.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="10" Height="10"/>
+                        <Path Data="M 2,2 L 10,10 M 10,2 L 2,10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="12" Height="12"/>
                     </Button>
                 </StackPanel>
             </DockPanel>
