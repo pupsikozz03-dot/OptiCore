@@ -36,9 +36,18 @@ public partial class MainWindow : Window
         int useDark = 1;
         if (DwmSetWindowAttribute(hwnd, 20, ref useDark, sizeof(int)) != 0)
             DwmSetWindowAttribute(hwnd, 19, ref useDark, sizeof(int)); // Older Win10 builds
-        int captionColor = 0x000C0B0D; // COLORREF (BGR) for #0D0B0C (Win11+)
-        DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
+        int cornerPref = 2; // DWMWCP_ROUND (Win11 rounded corners)
+        DwmSetWindowAttribute(hwnd, 33, ref cornerPref, sizeof(int));
     }
+
+    private void BtnWinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void BtnWinMax_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    private void BtnWinClose_Click(object sender, RoutedEventArgs e) => Close();
 
     public MainWindow()
     {
@@ -55,6 +64,10 @@ public partial class MainWindow : Window
         _metricsTimer.Tick += (_, _) => RefreshLiveMetrics();
 
         Loaded += MainWindow_Loaded;
+        StateChanged += (_, _) =>
+        {
+            RootGrid.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+        };
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
