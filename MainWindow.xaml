@@ -46,7 +46,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.3.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.4.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -101,6 +101,18 @@
                                 <Ellipse Width="4.5" Height="4.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7.2,8.7,0,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7"/>
                             </Grid>
                             <TextBlock Text="Все твики" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavGaming" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="gaming">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M 9,2 L 4,9 L 8,9 L 7,14 L 12,7 L 8,7 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <TextBlock Text="Игры, GPU и Тест" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavServices" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="services">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M 2.5,4.5 L 13.5,4.5 M 2.5,8 L 13.5,8 M 2.5,11.5 L 13.5,11.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.8" StrokeStartLineCap="Round" Width="16" Height="16" Margin="0,0,11,0"/>
+                            <TextBlock Text="Службы Windows" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavCleanup" Style="{StaticResource NavButton}" Checked="Nav_Checked" Tag="cleanup">
@@ -394,6 +406,7 @@
                         <DockPanel LastChildFill="False" Margin="0,0,0,14">
                             <TextBlock Text="Очистка временных файлов и кэша" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="BtnWinSxSCleanup" Content="Очистка WinSxS (DISM)" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnWinSxSCleanup_Click"/>
                                 <Button x:Name="BtnRescanCleanup" Content="Пересканировать" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnRescanCleanup_Click"/>
                                 <Button x:Name="BtnRunCleanup" Content="Очистить выбранное" Style="{StaticResource PrimaryButton}" Click="BtnRunCleanup_Click"/>
                             </StackPanel>
@@ -519,6 +532,153 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                    <!-- PANEL: GAMING, GPU & BENCHMARK -->
+                    <StackPanel x:Name="PanelGaming" Visibility="Collapsed">
+                        <!-- Benchmark Before/After -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Бенчмарк отклика ПК («До и После»)" FontSize="16" FontWeight="Bold"/>
+                                        <TextBlock Text="Замеряет задержку системного таймера, пропускную способность ОЗУ, отклик диска и свободную память." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnBenchBefore" Content="Замер ДО" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnBenchBefore_Click"/>
+                                        <Button x:Name="BtnBenchAfter" Content="Замер ПОСЛЕ" Style="{StaticResource PrimaryButton}" Click="BtnBenchAfter_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <UniformGrid Columns="4" Margin="0,6,0,4">
+                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Таймер Windows" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            <TextBlock x:Name="TxtBenchTimer" Text="— мс" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Скорость ОЗУ" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            <TextBlock x:Name="TxtBenchRam" Text="— МБ/с" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Отклик диска" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            <TextBlock x:Name="TxtBenchDisk" Text="— мс" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                        <StackPanel>
+                                            <TextBlock Text="Свободно ОЗУ" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            <TextBlock x:Name="TxtBenchFreeRam" Text="— ГБ" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                                <TextBlock x:Name="TxtBenchDeltaSummary" Text="Нажмите «Замер ДО» перед оптимизацией и «Замер ПОСЛЕ», чтобы увидеть разницу." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- NVIDIA Auto-Tuning (only visible when NVIDIA GPU detected) -->
+                        <Border x:Name="CardNvidiaBoost" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Visibility="Collapsed">
+                            <DockPanel LastChildFill="True">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                    <Button x:Name="BtnNvidiaRevert" Content="Сбросить" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnNvidiaRevert_Click"/>
+                                    <Button x:Name="BtnNvidiaBoost" Content="Настроить под макс. FPS" Style="{StaticResource PrimaryButton}" Click="BtnNvidiaBoost_Click"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                        <Border Background="{DynamicResource AccentDimBrush}" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
+                                            <TextBlock Text="NVIDIA" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                        </Border>
+                                        <TextBlock x:Name="TxtNvidiaStatus" Text="Стандартный профиль" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Автонастройка NVIDIA под максимум FPS" FontSize="15.5" FontWeight="Bold"/>
+                                    <TextBlock Text="Режим максимальной производительности (PowerMizer), аппаратное планирование GPU (HAGS), снижение DPC-задержек и отключение телеметрии NVIDIA." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Ultimate Performance + CPU Core Unpark -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <DockPanel LastChildFill="True">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                    <Button x:Name="BtnPowerBalanced" Content="Сбалансированная" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnPowerBalanced_Click"/>
+                                    <Button x:Name="BtnPowerUltimate" Content="Ультра + Unpark CPU" Style="{StaticResource PrimaryButton}" Click="BtnPowerUltimate_Click"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                        <Border Background="{DynamicResource AccentDimBrush}" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
+                                            <TextBlock Text="ПИТАНИЕ И CPU" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                        </Border>
+                                        <TextBlock x:Name="TxtPowerStatus" Text="Проверка схемы..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Максимальная производительность и разблокировка ядер" FontSize="15.5" FontWeight="Bold"/>
+                                    <TextBlock Text="Активирует скрытую схему Ultimate Performance и отключает парковку ядер процессора (CPMINCORES = 100%)." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Auto Game Mode -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Авто-бустер при запуске игр (Auto Game Mode)" FontSize="15.5" FontWeight="Bold"/>
+                                        <TextBlock x:Name="TxtAutoGameStatus" Text="Ожидание запуска игры из списка..." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkAutoGameBoost" DockPanel.Dock="Right" Content="Включить авто-бустер" VerticalAlignment="Center" Checked="AutoGameControl_Changed" Unchecked="AutoGameControl_Changed"/>
+                                </DockPanel>
+
+                                <CheckBox x:Name="ChkAutoGamePower" Content="Автоматически включать «Максимальную производительность» на время игры" Margin="0,0,0,12" Checked="AutoGameControl_Changed" Unchecked="AutoGameControl_Changed"/>
+
+                                <DockPanel LastChildFill="True" Margin="0,0,0,10">
+                                    <Button x:Name="BtnAddGameExe" DockPanel.Dock="Right" Content="Добавить .exe" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="BtnAddGameExe_Click"/>
+                                    <TextBox x:Name="TxtGameExeInput" Style="{StaticResource DarkTextBox}" Tag="Например: game.exe" VerticalContentAlignment="Center"/>
+                                </DockPanel>
+
+                                <TextBlock Text="Отслеживаемые процессы игр:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="TxtMonitoredGamesList" Text="" FontFamily="Cascadia Code, Consolas" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- PANEL: SERVICES -->
+                    <StackPanel x:Name="PanelServices" Visibility="Collapsed">
+                        <DockPanel LastChildFill="False" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Простой менеджер фоновых служб Windows" FontSize="17" FontWeight="SemiBold"/>
+                                <TextBlock Text="Безопасное отключение ненужных фоновых служб с понятными описаниями." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="BtnRefreshServices" DockPanel.Dock="Right" Content="Обновить список" Style="{StaticResource SecondaryButton}" Click="BtnRefreshServices_Click"/>
+                        </DockPanel>
+
+                        <ItemsControl x:Name="ServicesList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Padding="14" Margin="0,0,0,8">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding StatusLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                </Border>
+                                                <Button Content="{Binding ActionLabel}" Style="{StaticResource SecondaryButton}" MinHeight="32" Padding="12,5" Tag="{Binding}" Click="BtnToggleService_Click"/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                                                    <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="14" Margin="0,0,8,0"/>
+                                                    <Border Background="{DynamicResource AccentDimBrush}" CornerRadius="5" Padding="6,2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding SafetyTag}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding SimpleDescription}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
                     <!-- PANEL: SETTINGS -->
                     <StackPanel x:Name="PanelSettings" Visibility="Collapsed">
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
@@ -540,6 +700,12 @@
                                 <CheckBox x:Name="SetChkAnimations" Content="Плавные анимации интерфейса (отключите на очень слабых ПК)" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
                                 <CheckBox x:Name="SetChkAutoBackup" Content="Автоматически сохранять бэкап реестра перед применением твиков" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
                                 <CheckBox x:Name="SetChkTrimOnStartup" Content="Автоматически освобождать ОЗУ при запуске OptiCore" Margin="0,0,0,14" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+
+                                <TextBlock Text="Трей и фоновый автосброс ОЗУ" FontSize="13.5" FontWeight="SemiBold" Margin="0,4,0,10"/>
+                                <CheckBox x:Name="SetChkMinimizeToTray" Content="Сворачивать в системный трей при нажатии на крестик (закрытие)" Margin="0,0,0,10" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+                                <CheckBox x:Name="SetChkAutoTrimRam" Content="Автоматически сбрасывать ОЗУ при загрузке памяти выше 80%" Margin="0,0,0,10" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+                                <CheckBox x:Name="SetChkHotkeyTrim" Content="Глобальная горячая клавиша Ctrl + Alt + M для мгновенного сброса ОЗУ" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+                                <Button x:Name="BtnMinimizeToTrayNow" Content="Свернуть в трей сейчас" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,0,0,14" Click="BtnMinimizeToTrayNow_Click"/>
 
                                 <TextBlock Text="Частота обновления датчиков (CPU / RAM / Диски)" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,8"/>
                                 <WrapPanel>

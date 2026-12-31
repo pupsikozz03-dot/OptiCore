@@ -14,6 +14,30 @@ public sealed class AppSettings
     public bool TrimRamOnStartup { get; set; } = false;
     public int TelemetryIntervalSec { get; set; } = 3;
     public string LastSeenVersion { get; set; } = "";
+
+    // v1.4.0: Tray, Auto-RAM & Auto Game Booster
+    public bool MinimizeToTrayOnClose { get; set; } = false;
+    public bool AutoTrimRamEnabled { get; set; } = false;
+    public int AutoTrimRamThresholdPct { get; set; } = 80;
+    public bool HotkeyTrimEnabled { get; set; } = true;
+    public bool AutoGameBoostEnabled { get; set; } = false;
+    public bool AutoGameSwitchPower { get; set; } = true;
+    public List<string> MonitoredGames { get; set; } =
+    [
+        "cs2.exe",
+        "valorant.exe",
+        "VALORANT-Win64-Shipping.exe",
+        "dota2.exe",
+        "FortniteClient-Win64-Shipping.exe",
+        "GTA5.exe",
+        "r5apex.exe",
+        "RustClient.exe",
+        "TslGame.exe",
+        "Cyberpunk2077.exe",
+        "witcher3.exe",
+        "Minecraft.Windows.exe",
+        "javaw.exe"
+    ];
 }
 
 public static class SettingsService

@@ -16,16 +16,17 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.3.0";
+    public const string CurrentVersion = "v1.4.0";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     private const string FallbackChangelog =
-        "• Интерактивный опросник «Подобрать оптимизацию» простым языком + пошаговый прогресс и итоговое колесо %\n" +
-        "• Круговые индикаторы индекса оптимизации (%) на главной и в боковом меню\n" +
-        "• Вкладка «Удаление хлама» (UWP Debloater) с выбором приложений Windows\n" +
-        "• Очистка кэша Steam (htmlcache), Discord (Cache) и Epic Games (webcache)\n" +
-        "• Твик отключения энергосбережения USB и сетевой карты\n" +
-        "• Отцентрированы галочки во всех чекбоксах";
+        "• Умный детект видеокарты (NVIDIA / AMD) в очистке и автонастройка NVIDIA под максимум FPS\n" +
+        "• Расширенный опросник (12 вопросов) для точной настройки без отключения нужного\n" +
+        "• Бенчмарк «До и После» (задержка таймера, скорость RAM и диска, свободная память)\n" +
+        "• Авто-бустер игр (приоритет CPU, сброс RAM и питание при запуске игр)\n" +
+        "• План питания «Ультра-производительность» + разблокировка парковки ядер CPU\n" +
+        "• Глубокая очистка Windows (WinSxS, дампы сбоев, остатки старых драйверов)\n" +
+        "• Простой менеджер фоновых служб Windows и сворачивание в трей + автосброс ОЗУ";
 
     public static async Task<string> GetCurrentReleaseNotesAsync()
     {

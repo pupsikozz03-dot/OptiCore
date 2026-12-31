@@ -11,6 +11,8 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using OptiCore.Services;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
 
 namespace OptiCore;
 
@@ -21,6 +23,7 @@ public partial class MainWindow : Window
     private readonly List<CleanupTarget> _cleanupTargets;
     private List<BloatAppItem> _bloatApps = [];
     private readonly DispatcherTimer _metricsTimer;
+    private readonly DispatcherTimer _bgTimer;
     private AppSettings _settings;
     private UpdateInfo? _pendingUpdate;
     private bool _loadingSettingsUi;
@@ -30,8 +33,24 @@ public partial class MainWindow : Window
     private bool _staggerTweaksOnLoad = true;
     private string? _movedTweakId;
 
+    // v1.4.0 state: Tray, Hotkey, Auto-RAM, Game Booster, Benchmark, GPU
+    private Forms.NotifyIcon? _trayIcon;
+    private bool _forceExit;
+    private DateTime _lastAutoTrimUtc = DateTime.MinValue;
+    private int? _activeGamePid;
+    private string? _prevPowerPlanGuid;
+    private BenchmarkSnapshot? _benchBefore;
+    private GpuVendorInfo? _gpuInfo;
+    private const int HotkeyTrimId = 9001;
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
@@ -62,6 +81,17 @@ public partial class MainWindow : Window
         public RECT rcMonitor;
         public RECT rcWork;
         public uint dwFlags;
+    }
+
+    private IntPtr InstanceWindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == 0x0312 && wParam.ToInt32() == HotkeyTrimId) // WM_HOTKEY
+        {
+            handled = true;
+            _ = TriggerHotkeyTrimAsync();
+            return IntPtr.Zero;
+        }
+        return WindowProc(hwnd, msg, wParam, lParam, ref handled);
     }
 
     private static IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -125,11 +155,45 @@ public partial class MainWindow : Window
         _metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Clamp(_settings.TelemetryIntervalSec, 2, 10)) };
         _metricsTimer.Tick += (_, _) => RefreshLiveMetrics();
 
+        _bgTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _bgTimer.Tick += async (_, _) => await BackgroundMonitorTickAsync();
+
         Loaded += MainWindow_Loaded;
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_forceExit && _settings.MinimizeToTrayOnClose)
+        {
+            e.Cancel = true;
+            Hide();
+            _trayIcon?.ShowBalloonTip(2000, "OptiCore", "Приложение свёрнуто в трей и продолжает работу.", Forms.ToolTipIcon.Info);
+            return;
+        }
+
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero) UnregisterHotKey(hwnd, HotkeyTrimId);
+            _trayIcon?.Dispose();
+        }
+        catch { }
+
+        base.OnClosing(e);
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        if (PresentationSource.FromVisual(this) is HwndSource src)
+        {
+            src.RemoveHook(WindowProc);
+            src.AddHook(InstanceWindowProc);
+        }
+
+        InitTrayIcon();
+        ApplyHotkeyRegistration();
+
+        _gpuInfo = await Task.Run(TelemetryService.DetectGpus);
         var hw = await Task.Run(TelemetryService.GetHardwareSummary);
         HwSubtitleText.Text = $"{hw.OsName} • {hw.CpuName} ({hw.CpuCores} ядер) • {hw.GpuName} • Питание: {hw.PowerPlan}";
         TxtCpuMeta.Text = $"{hw.CpuCores} логических потоков";
@@ -138,10 +202,12 @@ public partial class MainWindow : Window
         RefreshLiveMetrics();
         UpdateOptimizationGauges();
         _metricsTimer.Start();
+        _bgTimer.Start();
         ApplyTweakFilter();
         LoadStartup();
         LoadHistory();
         SyncSettingsUi();
+        RefreshGamingPanelUi();
 
         if (SettingsService.IsFirstRun)
         {
@@ -223,6 +289,13 @@ public partial class MainWindow : Window
         SetChkAnimations.IsChecked = _settings.AnimationsEnabled;
         SetChkAutoBackup.IsChecked = _settings.AutoBackupRegistry;
         SetChkTrimOnStartup.IsChecked = _settings.TrimRamOnStartup;
+        SetChkMinimizeToTray.IsChecked = _settings.MinimizeToTrayOnClose;
+        SetChkAutoTrimRam.IsChecked = _settings.AutoTrimRamEnabled;
+        SetChkHotkeyTrim.IsChecked = _settings.HotkeyTrimEnabled;
+
+        ChkAutoGameBoost.IsChecked = _settings.AutoGameBoostEnabled;
+        ChkAutoGamePower.IsChecked = _settings.AutoGameSwitchPower;
+        TxtMonitoredGamesList.Text = string.Join(", ", _settings.MonitoredGames);
 
         ThemeCrimson.IsChecked = _settings.AccentTheme == "crimson";
         ThemeOrange.IsChecked = _settings.AccentTheme == "orange";
@@ -260,8 +333,12 @@ public partial class MainWindow : Window
         _settings.AnimationsEnabled = SetChkAnimations.IsChecked == true;
         _settings.AutoBackupRegistry = SetChkAutoBackup.IsChecked == true;
         _settings.TrimRamOnStartup = SetChkTrimOnStartup.IsChecked == true;
+        _settings.MinimizeToTrayOnClose = SetChkMinimizeToTray.IsChecked == true;
+        _settings.AutoTrimRamEnabled = SetChkAutoTrimRam.IsChecked == true;
+        _settings.HotkeyTrimEnabled = SetChkHotkeyTrim.IsChecked == true;
         ChkAutoBackup.IsChecked = _settings.AutoBackupRegistry;
         SettingsService.Save(_settings);
+        ApplyHotkeyRegistration();
         SetStatus("Настройки сохранены.");
     }
 
@@ -402,6 +479,8 @@ public partial class MainWindow : Window
         {
             ["dashboard"] = PanelDashboard,
             ["tweaks"] = PanelTweaks,
+            ["gaming"] = PanelGaming,
+            ["services"] = PanelServices,
             ["cleanup"] = PanelCleanup,
             ["debloat"] = PanelDebloat,
             ["startup"] = PanelStartup,
@@ -429,6 +508,8 @@ public partial class MainWindow : Window
         PageTitleText.Text = tag switch
         {
             "tweaks" => "Твики оптимизации Windows",
+            "gaming" => "Игры, настройка GPU и тест отклика",
+            "services" => "Менеджер фоновых служб Windows",
             "cleanup" => "Очистка диска и освобождение ОЗУ",
             "debloat" => "Удаление встроенных приложений",
             "startup" => "Менеджер автозагрузки",
@@ -437,6 +518,8 @@ public partial class MainWindow : Window
             _ => "Обзор системы и быстрые пресеты"
         };
 
+        if (tag == "gaming") RefreshGamingPanelUi();
+        if (tag == "services") _ = LoadServicesAsync();
         if (tag == "cleanup") _ = RescanCleanupAsync();
         if (tag == "debloat") _ = LoadBloatwareAsync();
         if (tag == "startup") LoadStartup();
@@ -526,23 +609,32 @@ public partial class MainWindow : Window
         SetStatus($"Удалено приложений: {removed} из {total}.");
     }
 
-    // --- Interactive Optimization Quiz ---
+    // --- Interactive Optimization Quiz (12 granular questions) ---
     private sealed record QuizQuestion(string Text, string Hint, string YesLabel, string NoLabel);
 
     private static readonly QuizQuestion[] QuizQuestions =
     [
-        new("Ты играешь в игры на этом ПК?", "Включим игровой режим, приоритет видеокарты и процессора, а также уберём задержки сети и мыши.", "Да, играю", "Нет, только работа и браузер"),
-        new("Пользуешься ли ты поиском файлов в меню «Пуск»?", "Если не пользуешься — отключим фоновую индексацию диска, чтобы она не грузила процессор и диск.", "Да, нужен", "Нет, почти не пользуюсь"),
-        new("Нужны ли тебе виджеты новостей, погоды и панель Xbox?", "Эти сервисы постоянно сидят в памяти. Если они не нужны — отключим их.", "Оставь", "Убери лишнее"),
+        new("Ты играешь в игры на этом ПК?", "Включим игровой режим, приоритет GPU/CPU и снизим сетевые задержки в играх.", "Да, играю", "Нет, только работа/браузер"),
+        new("Включить авто-бустер при запуске игр?", "Когда запустишь игру (CS2, Dota, Valorant и др.), OptiCore сам повысит приоритет и почистит RAM.", "Да, включить", "Не нужно"),
+        new("Подключён ли к этому ПК принтер или сканер?", "Если принтера нет — можно безопасно отключить фоновую службу печати (Spooler).", "Да, есть принтер", "Нет принтера"),
+        new("Пользуешься ли ты поиском файлов в меню «Пуск»?", "Если не пользуешься — отключим фоновую индексацию диска (WSearch и SysMain), чтобы не грузила диск.", "Да, нужен", "Нет, не пользуюсь"),
+        new("Пользуешься ли Xbox App, Game Bar (Win+G) или записью экрана?", "Эти сервисы постоянно висят в памяти. Отключаем только если они не нужны.", "Да, пользуюсь", "Нет, убери"),
+        new("Нужны ли тебе виджеты погоды, новостей и советы Windows?", "Уберём виджеты с панели задач и встроенные подсказки/рекламу системы.", "Оставь", "Убери лишнее"),
+        new("Готов отключить прозрачность окон и лишние анимации ради скорости?", "Сделает интерфейс Windows максимально отзывчивым на слабых ПК и ноутбуках.", "Да, главное скорость", "Нет, оставь красоту"),
+        new("Отключить телеметрию Microsoft и сбор диагностических данных?", "Уменьшит фоновую нагрузку на сеть, диск и процессор без влияния на работу программ.", "Да, отключи", "Нет, оставь"),
+        new("Отключить раздачу обновлений Windows и сетевой троттлинг?", "Windows перестанет раздавать обновления другим ПК и резать пропускную способность.", "Да, отключи", "Не трогай"),
+        new("Включить план «Максимальная производительность» и разблокировку ядер CPU?", "Даёт максимум отдачи от процессора в играх. На ноутбуке от батареи лучше оставить баланс.", "Да, максимум мощности", "Нет, оставь как есть"),
         new("Пользуешься ли ты спящим режимом (гибернацией)?", "Если всегда выключаешь ПК, отключение гибернации освободит несколько гигабайт на системном диске.", "Да, пользуюсь", "Нет, всегда выключаю ПК"),
-        new("Отключить фоновую работу браузеров Edge и Chrome?", "Браузеры любят оставаться в памяти даже после закрытия. Отключение сэкономит до 500–800 МБ ОЗУ.", "Да, отключи фон", "Нет, оставь"),
-        new("Очистить временные файлы, кэш обновлений и кэш Steam / Discord / Epic?", "Безопасно удалит накопившийся мусор и кэш шейдеров, освободив место на диске.", "Да, очистить мусор", "Не нужно"),
+        new("Очистить временные файлы, кэш лаунчеров и шейдеры вашей видеокарты?", "Безопасно удалит накопившийся мусор и кэш Steam / Discord / Epic / шейдеров.", "Да, очистить мусор", "Не нужно"),
     ];
 
     private int _quizIndex;
-    private readonly bool[] _quizAnswers = new bool[6];
+    private readonly bool[] _quizAnswers = new bool[12];
     private List<TweakItem> _quizTweaks = [];
     private bool _quizRunCleanup;
+    private bool _quizEnableAutoGame;
+    private bool _quizEnableUltimatePower;
+    private bool _quizDisableSpooler;
 
     private void BtnStartQuiz_Click(object sender, RoutedEventArgs e)
     {
@@ -586,60 +678,69 @@ public partial class MainWindow : Window
     {
         var ids = new HashSet<string>
         {
-            "power_high_perf",
             "fast_menus",
-            "disable_bg_apps",
-            "visual_fx_perf",
-            "disable_transparency",
-            "disable_tips",
-            "disable_telemetry",
-            "privacy_ads_search",
-            "disable_wer",
             "ssd_lastaccess_off",
             "fast_shutdown",
             "trim_ram_now",
         };
 
-        // Q0: Gaming?
         if (_quizAnswers[0])
         {
             ids.Add("enable_game_mode");
             ids.Add("enable_hags");
             ids.Add("mmcss_gaming");
             ids.Add("raw_mouse_input");
-            ids.Add("net_throttling_off");
-            ids.Add("nagle_off");
             ids.Add("timer_bcdedit");
             ids.Add("usb_net_power_off");
             ids.Add("disable_sticky_keys");
         }
-        // Q1: Uses Windows Search? (No -> disable WSearch & SysMain)
-        if (!_quizAnswers[1])
+        _quizEnableAutoGame = _quizAnswers[1];
+        _quizDisableSpooler = !_quizAnswers[2];
+        if (!_quizAnswers[3])
         {
             ids.Add("disable_wsearch");
             ids.Add("disable_sysmain");
         }
-        // Q2: Keep Widgets/Xbox? (No -> disable)
-        if (!_quizAnswers[2])
-        {
+        if (!_quizAnswers[4])
             ids.Add("disable_gamedvr");
+        if (!_quizAnswers[5])
+        {
             ids.Add("disable_widgets_news");
+            ids.Add("disable_tips");
         }
-        // Q3: Uses Hibernation? (No -> disable)
-        if (!_quizAnswers[3])
+        if (_quizAnswers[6])
         {
-            ids.Add("disable_hibernation");
+            ids.Add("visual_fx_perf");
+            ids.Add("disable_transparency");
         }
-        // Q4: Disable Browser background? (Yes -> disable)
-        if (_quizAnswers[4])
+        if (_quizAnswers[7])
         {
+            ids.Add("disable_telemetry");
+            ids.Add("privacy_ads_search");
+            ids.Add("disable_wer");
+            ids.Add("disable_bg_apps");
             ids.Add("browser_bg_off");
         }
-        // Q5: Cleanup?
-        _quizRunCleanup = _quizAnswers[5];
+        if (_quizAnswers[8])
+        {
+            ids.Add("net_throttling_off");
+            ids.Add("nagle_off");
+        }
+        _quizEnableUltimatePower = _quizAnswers[9];
+        if (_quizAnswers[9])
+            ids.Add("power_high_perf");
+        if (!_quizAnswers[10])
+            ids.Add("disable_hibernation");
+        _quizRunCleanup = _quizAnswers[11];
 
         _quizTweaks = _allTweaks.Where(t => ids.Contains(t.Id)).ToList();
         var lines = _quizTweaks.Select(t => $"• {t.Title}").ToList();
+        if (_quizEnableUltimatePower)
+            lines.Add("• Схема «Максимальная производительность» + разблокировка ядер CPU");
+        if (_quizEnableAutoGame)
+            lines.Add("• Включение авто-бустера при запуске игр (Auto Game Mode)");
+        if (_quizDisableSpooler)
+            lines.Add("• Отключение службы печати (Spooler) — принтер не используется");
         if (_quizRunCleanup)
             lines.Add("• Очистка временных файлов, кэша шейдеров и кэша Steam / Discord / Epic");
 
@@ -656,7 +757,8 @@ public partial class MainWindow : Window
         AnimateElementIn(QuizPanelProgress, fromY: 12, durationMs: 200);
 
         int beforePct = OptimizerService.ComputeOptimizationPercent(_allTweaks);
-        int totalSteps = _quizTweaks.Count + (_quizRunCleanup ? 1 : 0);
+        int extraSteps = (_quizRunCleanup ? 1 : 0) + (_quizEnableUltimatePower ? 1 : 0) + (_quizEnableAutoGame ? 1 : 0) + (_quizDisableSpooler ? 1 : 0);
+        int totalSteps = _quizTweaks.Count + extraSteps;
         int done = 0;
         bool needReboot = false;
         int okCount = 0;
@@ -679,6 +781,45 @@ public partial class MainWindow : Window
             done++;
             QuizProgressBar.Value = totalSteps > 0 ? done * 100.0 / totalSteps : 100;
             logLines.Add($"{(ok ? "✓" : "✕")} {tweak.Title} — {msg}");
+            TxtQuizLiveLog.Text = string.Join("\n", logLines);
+            QuizLogScroll.ScrollToEnd();
+        }
+
+        if (_quizEnableUltimatePower)
+        {
+            TxtQuizLiveAction.Text = "Включение схемы «Максимальная производительность» и разблокировка ядер...";
+            var (ok, msg) = await Task.Run(() => PowerAndGpuService.SetUltimatePerformanceAndUnpark(true));
+            done++;
+            QuizProgressBar.Value = totalSteps > 0 ? done * 100.0 / totalSteps : 100;
+            logLines.Add($"{(ok ? "✓" : "✕")} Питание и CPU Unpark — {msg}");
+            TxtQuizLiveLog.Text = string.Join("\n", logLines);
+            QuizLogScroll.ScrollToEnd();
+        }
+
+        if (_quizDisableSpooler)
+        {
+            TxtQuizLiveAction.Text = "Отключение службы печати (Spooler)...";
+            var services = await Task.Run(WindowsServicesManager.ListServices);
+            var spooler = services.FirstOrDefault(s => s.ServiceName == "Spooler");
+            if (spooler != null && !spooler.IsDisabled)
+            {
+                var (ok, msg) = await Task.Run(() => WindowsServicesManager.ToggleService(spooler));
+                logLines.Add($"{(ok ? "✓" : "✕")} {msg}");
+            }
+            done++;
+            QuizProgressBar.Value = totalSteps > 0 ? done * 100.0 / totalSteps : 100;
+            TxtQuizLiveLog.Text = string.Join("\n", logLines);
+            QuizLogScroll.ScrollToEnd();
+        }
+
+        if (_quizEnableAutoGame)
+        {
+            _settings.AutoGameBoostEnabled = true;
+            SettingsService.Save(_settings);
+            SyncSettingsUi();
+            done++;
+            QuizProgressBar.Value = totalSteps > 0 ? done * 100.0 / totalSteps : 100;
+            logLines.Add("✓ Авто-бустер при запуске игр включён");
             TxtQuizLiveLog.Text = string.Join("\n", logLines);
             QuizLogScroll.ScrollToEnd();
         }
@@ -1055,5 +1196,349 @@ public partial class MainWindow : Window
         RebootBanner.Visibility = Visibility.Collapsed;
         if (_pendingReboot)
             SetStatus("Перезагрузка отложена. Не забудьте перезагрузить ПК позже для полного эффекта.");
+    }
+
+    // --- v1.4.0: Tray, Hotkey, Auto-RAM & Auto Game Mode ---
+    private void InitTrayIcon()
+    {
+        try
+        {
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("Открыть OptiCore", null, (_, _) => Dispatcher.Invoke(RestoreFromTray));
+            menu.Items.Add("Освободить ОЗУ сейчас", null, async (_, _) =>
+            {
+                var (ok, msg) = await Task.Run(OptimizerService.TrimWorkingSets);
+                Dispatcher.Invoke(() =>
+                {
+                    RefreshLiveMetrics();
+                    if (ok)
+                    {
+                        SetStatus(msg);
+                        _trayIcon?.ShowBalloonTip(2000, "OptiCore", msg, Forms.ToolTipIcon.Info);
+                    }
+                });
+            });
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add("Выход", null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                _forceExit = true;
+                Close();
+            }));
+
+            Drawing.Icon? appIcon = null;
+            string? exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+                appIcon = Drawing.Icon.ExtractAssociatedIcon(exe);
+
+            _trayIcon = new Forms.NotifyIcon
+            {
+                Icon = appIcon ?? Drawing.SystemIcons.Application,
+                Text = "OptiCore — Native PC Optimizer",
+                Visible = true,
+                ContextMenuStrip = menu,
+            };
+            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+        }
+        catch { }
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void BtnMinimizeToTrayNow_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        _trayIcon?.ShowBalloonTip(2000, "OptiCore", "Работаю в трее. Сброс ОЗУ: Ctrl + Alt + M", Forms.ToolTipIcon.Info);
+    }
+
+    private void ApplyHotkeyRegistration()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        UnregisterHotKey(hwnd, HotkeyTrimId);
+        if (_settings.HotkeyTrimEnabled)
+            RegisterHotKey(hwnd, HotkeyTrimId, 0x0003, 0x4D); // Ctrl+Alt+M
+    }
+
+    private async Task TriggerHotkeyTrimAsync()
+    {
+        var (ok, msg) = await Task.Run(OptimizerService.TrimWorkingSets);
+        RefreshLiveMetrics();
+        if (ok)
+        {
+            SetStatus($"Хоткей Ctrl+Alt+M: {msg}");
+            if (!IsVisible)
+                _trayIcon?.ShowBalloonTip(2000, "OptiCore (ОЗУ)", msg, Forms.ToolTipIcon.Info);
+        }
+    }
+
+    private async Task BackgroundMonitorTickAsync()
+    {
+        if (_settings.AutoTrimRamEnabled && (DateTime.UtcNow - _lastAutoTrimUtc).TotalSeconds >= 60)
+        {
+            var m = TelemetryService.GetLiveMetrics();
+            if (m.RamPercent >= _settings.AutoTrimRamThresholdPct)
+            {
+                _lastAutoTrimUtc = DateTime.UtcNow;
+                var (ok, msg) = await Task.Run(OptimizerService.TrimWorkingSets);
+                if (ok)
+                {
+                    SetStatus($"Автосброс ОЗУ (>{_settings.AutoTrimRamThresholdPct}%): {msg}");
+                    if (!IsVisible)
+                        _trayIcon?.ShowBalloonTip(2000, "OptiCore — Автосброс ОЗУ", msg, Forms.ToolTipIcon.Info);
+                }
+            }
+        }
+
+        if (!_settings.AutoGameBoostEnabled)
+        {
+            if (_activeGamePid != null)
+            {
+                _activeGamePid = null;
+                TxtAutoGameStatus.Text = "Авто-бустер выключен.";
+            }
+            return;
+        }
+
+        await Task.Run(() =>
+        {
+            var gameNames = new HashSet<string>(
+                _settings.MonitoredGames.Select(g => System.IO.Path.GetFileNameWithoutExtension(g).ToLowerInvariant()),
+                StringComparer.OrdinalIgnoreCase);
+
+            Process? foundGame = null;
+            foreach (var p in Process.GetProcesses())
+            {
+                try
+                {
+                    if (gameNames.Contains(p.ProcessName.ToLowerInvariant()))
+                    {
+                        foundGame = p;
+                        break;
+                    }
+                }
+                catch { }
+            }
+
+            if (foundGame != null)
+            {
+                if (_activeGamePid != foundGame.Id)
+                {
+                    _activeGamePid = foundGame.Id;
+                    try { foundGame.PriorityClass = ProcessPriorityClass.High; } catch { }
+                    OptimizerService.TrimWorkingSets();
+                    if (_settings.AutoGameSwitchPower && !PowerAndGpuService.IsUltimatePerformanceActive())
+                    {
+                        _prevPowerPlanGuid = PowerAndGpuService.GetActiveSchemeGuid();
+                        PowerAndGpuService.SetUltimatePerformanceAndUnpark(true);
+                    }
+                    string gameLabel = foundGame.ProcessName;
+                    Dispatcher.Invoke(() =>
+                    {
+                        TxtAutoGameStatus.Text = $"Активен буст для игры: {gameLabel}.exe (High Priority + RAM)";
+                        SetStatus($"Auto Game Mode: буст активирован для {gameLabel}.exe");
+                    });
+                }
+            }
+            else if (_activeGamePid != null)
+            {
+                _activeGamePid = null;
+                if (_settings.AutoGameSwitchPower && !string.IsNullOrEmpty(_prevPowerPlanGuid))
+                {
+                    PowerAndGpuService.SetUltimatePerformanceAndUnpark(false);
+                    _prevPowerPlanGuid = null;
+                }
+                Dispatcher.Invoke(() =>
+                {
+                    TxtAutoGameStatus.Text = "Ожидание запуска игры из списка...";
+                    SetStatus("Auto Game Mode: игра закрыта, режим восстановлен.");
+                });
+            }
+        });
+    }
+
+    // --- v1.4.0: Gaming, GPU, Power, Benchmark & WinSxS ---
+    private void RefreshGamingPanelUi()
+    {
+        bool hasNv = _gpuInfo?.HasNvidia == true;
+        CardNvidiaBoost.Visibility = hasNv ? Visibility.Visible : Visibility.Collapsed;
+        if (hasNv)
+        {
+            bool nvApplied = PowerAndGpuService.IsNvidiaFpsBoostApplied();
+            TxtNvidiaStatus.Text = nvApplied ? "Оптимизирован под макс. FPS" : "Стандартный профиль";
+        }
+
+        bool ult = PowerAndGpuService.IsUltimatePerformanceActive();
+        TxtPowerStatus.Text = ult ? "Активна: Максимальная производительность" : $"Текущая: {TelemetryService.GetActivePowerPlan()}";
+        TxtMonitoredGamesList.Text = string.Join(", ", _settings.MonitoredGames);
+    }
+
+    private async void BtnBenchBefore_Click(object sender, RoutedEventArgs e)
+    {
+        BtnBenchBefore.IsEnabled = false;
+        BtnBenchAfter.IsEnabled = false;
+        SetStatus("Выполняется замер отклика ПК (ДО)...");
+        _benchBefore = await BenchmarkService.RunBenchmarkAsync();
+        TxtBenchTimer.Text = $"{_benchBefore.TimerResolutionMs:0.##} мс";
+        TxtBenchRam.Text = $"{_benchBefore.RamBandwidthMbSec:0} МБ/с";
+        TxtBenchDisk.Text = $"{_benchBefore.DiskIoMs:0.#} мс";
+        TxtBenchFreeRam.Text = $"{_benchBefore.FreeRamGb:0.##} ГБ";
+        TxtBenchDeltaSummary.Text = $"Снимок ДО сохранён ({_benchBefore.Timestamp:HH:mm:ss}, процессов: {_benchBefore.ProcessCount}). Примените оптимизацию и нажмите «Замер ПОСЛЕ».";
+        BtnBenchBefore.IsEnabled = true;
+        BtnBenchAfter.IsEnabled = true;
+        SetStatus("Замер ДО завершён.");
+    }
+
+    private async void BtnBenchAfter_Click(object sender, RoutedEventArgs e)
+    {
+        BtnBenchBefore.IsEnabled = false;
+        BtnBenchAfter.IsEnabled = false;
+        SetStatus("Выполняется замер отклика ПК (ПОСЛЕ)...");
+        var after = await BenchmarkService.RunBenchmarkAsync();
+
+        if (_benchBefore == null)
+        {
+            TxtBenchTimer.Text = $"{after.TimerResolutionMs:0.##} мс";
+            TxtBenchRam.Text = $"{after.RamBandwidthMbSec:0} МБ/с";
+            TxtBenchDisk.Text = $"{after.DiskIoMs:0.#} мс";
+            TxtBenchFreeRam.Text = $"{after.FreeRamGb:0.##} ГБ";
+            TxtBenchDeltaSummary.Text = $"Текущий замер: процессов {after.ProcessCount}. Для сравнения сначала нажмите «Замер ДО».";
+        }
+        else
+        {
+            TxtBenchTimer.Text = $"{_benchBefore.TimerResolutionMs:0.##} → {after.TimerResolutionMs:0.##} мс";
+            TxtBenchRam.Text = $"{_benchBefore.RamBandwidthMbSec:0} → {after.RamBandwidthMbSec:0} МБ/с";
+            TxtBenchDisk.Text = $"{_benchBefore.DiskIoMs:0.#} → {after.DiskIoMs:0.#} мс";
+            TxtBenchFreeRam.Text = $"{_benchBefore.FreeRamGb:0.##} → {after.FreeRamGb:0.##} ГБ";
+
+            double ramDiff = after.FreeRamGb - _benchBefore.FreeRamGb;
+            int procDiff = _benchBefore.ProcessCount - after.ProcessCount;
+            TxtBenchDeltaSummary.Text = $"Сравнение ДО → ПОСЛЕ: свободно ОЗУ {(ramDiff >= 0 ? "+" : "")}{ramDiff:0.##} ГБ • процессов {(procDiff >= 0 ? $"-{procDiff}" : $"+{-procDiff}")}.";
+        }
+
+        BtnBenchBefore.IsEnabled = true;
+        BtnBenchAfter.IsEnabled = true;
+        SetStatus("Замер ПОСЛЕ завершён.");
+    }
+
+    private void ShowRebootBanner(string reason)
+    {
+        _pendingReboot = true;
+        RebootReasonText.Text = reason;
+        if (RebootBanner.Visibility != Visibility.Visible)
+        {
+            RebootBanner.Visibility = Visibility.Visible;
+            AnimateElementIn(RebootBanner, fromY: -10, durationMs: 240);
+        }
+    }
+
+    private async void BtnNvidiaBoost_Click(object sender, RoutedEventArgs e)
+    {
+        BtnNvidiaBoost.IsEnabled = false;
+        var (ok, msg) = await Task.Run(() => PowerAndGpuService.ApplyNvidiaFpsBoost(revert: false));
+        BtnNvidiaBoost.IsEnabled = true;
+        SetStatus(msg);
+        RefreshGamingPanelUi();
+        if (ok) ShowRebootBanner("Для полного вступления настроек драйвера NVIDIA в силу рекомендуется перезагрузка ПК.");
+        else MessageBox.Show(msg, "NVIDIA", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private async void BtnNvidiaRevert_Click(object sender, RoutedEventArgs e)
+    {
+        BtnNvidiaRevert.IsEnabled = false;
+        var (ok, msg) = await Task.Run(() => PowerAndGpuService.ApplyNvidiaFpsBoost(revert: true));
+        BtnNvidiaRevert.IsEnabled = true;
+        SetStatus(msg);
+        RefreshGamingPanelUi();
+        if (ok) ShowRebootBanner("Настройки NVIDIA сброшены. Перезагрузите ПК для полного применения.");
+    }
+
+    private async void BtnPowerUltimate_Click(object sender, RoutedEventArgs e)
+    {
+        BtnPowerUltimate.IsEnabled = false;
+        var (_, msg) = await Task.Run(() => PowerAndGpuService.SetUltimatePerformanceAndUnpark(true));
+        BtnPowerUltimate.IsEnabled = true;
+        SetStatus(msg);
+        RefreshGamingPanelUi();
+    }
+
+    private async void BtnPowerBalanced_Click(object sender, RoutedEventArgs e)
+    {
+        BtnPowerBalanced.IsEnabled = false;
+        var (_, msg) = await Task.Run(() => PowerAndGpuService.SetUltimatePerformanceAndUnpark(false));
+        BtnPowerBalanced.IsEnabled = true;
+        SetStatus(msg);
+        RefreshGamingPanelUi();
+    }
+
+    private void AutoGameControl_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi || !IsLoaded) return;
+        _settings.AutoGameBoostEnabled = ChkAutoGameBoost.IsChecked == true;
+        _settings.AutoGameSwitchPower = ChkAutoGamePower.IsChecked == true;
+        SettingsService.Save(_settings);
+        TxtAutoGameStatus.Text = _settings.AutoGameBoostEnabled
+            ? "Ожидание запуска игры из списка..."
+            : "Авто-бустер выключен.";
+        SetStatus("Настройки авто-бустера игр сохранены.");
+    }
+
+    private void BtnAddGameExe_Click(object sender, RoutedEventArgs e)
+    {
+        string raw = (TxtGameExeInput.Text ?? "").Trim();
+        if (string.IsNullOrEmpty(raw)) return;
+        if (!raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) raw += ".exe";
+        if (!_settings.MonitoredGames.Contains(raw, StringComparer.OrdinalIgnoreCase))
+        {
+            _settings.MonitoredGames.Add(raw);
+            SettingsService.Save(_settings);
+            TxtMonitoredGamesList.Text = string.Join(", ", _settings.MonitoredGames);
+            SetStatus($"Игра {raw} добавлена в авто-бустер.");
+        }
+        TxtGameExeInput.Text = "";
+    }
+
+    private async void BtnWinSxSCleanup_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "Запустить глубокую очистку хранилища компонентов Windows (DISM /StartComponentCleanup)? Это может занять 1–3 минуты.",
+            "Очистка WinSxS",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        BtnWinSxSCleanup.IsEnabled = false;
+        SetStatus("Выполняется глубокая очистка WinSxS (DISM)...");
+        var (ok, msg) = await Task.Run(OptimizerService.RunWinSxSCleanup);
+        BtnWinSxSCleanup.IsEnabled = true;
+        SetStatus(msg);
+        RefreshLiveMetrics();
+        MessageBox.Show(msg, ok ? "Очистка WinSxS" : "Ошибка", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    // --- v1.4.0: Simple Services Manager ---
+    private async Task LoadServicesAsync()
+    {
+        SetStatus("Чтение статуса фоновых служб...");
+        var list = await Task.Run(WindowsServicesManager.ListServices);
+        ServicesList.ItemsSource = list;
+        SetStatus($"Загружено служб: {list.Count}");
+    }
+
+    private void BtnRefreshServices_Click(object sender, RoutedEventArgs e) => _ = LoadServicesAsync();
+
+    private async void BtnToggleService_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not ServiceEntryInfo entry) return;
+        btn.IsEnabled = false;
+        var (ok, msg) = await Task.Run(() => WindowsServicesManager.ToggleService(entry));
+        btn.IsEnabled = true;
+        SetStatus(msg);
+        if (!ok) MessageBox.Show(msg, "Службы Windows", MessageBoxButton.OK, MessageBoxImage.Warning);
+        await LoadServicesAsync();
     }
 }

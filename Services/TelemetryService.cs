@@ -10,6 +10,15 @@ using Microsoft.Win32;
 
 namespace OptiCore.Services;
 
+public sealed class GpuVendorInfo
+{
+    public bool HasNvidia { get; init; }
+    public bool HasAmd { get; init; }
+    public bool HasIntel { get; init; }
+    public string PrimaryGpuName { get; init; } = "Standard Display Adapter";
+    public List<string> NvidiaAdapterSubkeys { get; init; } = [];
+}
+
 public sealed class HardwareSummary
 {
     public string OsName { get; init; } = "";
@@ -126,6 +135,59 @@ public static class TelemetryService
         return Math.Clamp((int)Math.Round(busy), 0, 100);
     }
 
+    public static GpuVendorInfo DetectGpus()
+    {
+        bool hasNv = false, hasAmd = false, hasIntel = false;
+        var names = new List<string>();
+        var nvSubkeys = new List<string>();
+        const string classPath = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+
+        try
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(classPath);
+            if (root != null)
+            {
+                foreach (var sub in root.GetSubKeyNames())
+                {
+                    if (!int.TryParse(sub, out _)) continue;
+                    using var adapter = root.OpenSubKey(sub);
+                    if (adapter == null) continue;
+                    string desc = adapter.GetValue("DriverDesc")?.ToString()?.Trim() ?? "";
+                    string prov = adapter.GetValue("ProviderName")?.ToString()?.Trim() ?? "";
+                    if (string.IsNullOrEmpty(desc)) continue;
+
+                    if (!names.Contains(desc, StringComparer.OrdinalIgnoreCase))
+                        names.Add(desc);
+
+                    string combined = $"{desc} {prov}".ToLowerInvariant();
+                    if (combined.Contains("nvidia"))
+                    {
+                        hasNv = true;
+                        nvSubkeys.Add($@"{classPath}\{sub}");
+                    }
+                    else if (combined.Contains("amd") || combined.Contains("radeon") || combined.Contains("advanced micro"))
+                    {
+                        hasAmd = true;
+                    }
+                    else if (combined.Contains("intel"))
+                    {
+                        hasIntel = true;
+                    }
+                }
+            }
+        }
+        catch { }
+
+        return new GpuVendorInfo
+        {
+            HasNvidia = hasNv,
+            HasAmd = hasAmd,
+            HasIntel = hasIntel,
+            PrimaryGpuName = names.FirstOrDefault() ?? "Standard Display Adapter",
+            NvidiaAdapterSubkeys = nvSubkeys,
+        };
+    }
+
     public static HardwareSummary GetHardwareSummary()
     {
         string cpuName = "Unknown CPU";
@@ -136,13 +198,8 @@ public static class TelemetryService
         }
         catch { }
 
-        string gpuName = "Standard Display Adapter";
-        try
-        {
-            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000");
-            gpuName = key?.GetValue("DriverDesc")?.ToString()?.Trim() ?? gpuName;
-        }
-        catch { }
+        var gpu = DetectGpus();
+        string gpuName = gpu.PrimaryGpuName;
 
         string powerPlan = GetActivePowerPlan();
         var ver = Environment.OSVersion.Version;

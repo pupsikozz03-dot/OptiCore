@@ -956,20 +956,45 @@ public static class OptimizerService
         string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        return
-        [
+        string sysDrive = Path.GetPathRoot(winDir) ?? @"C:\";
+        var gpu = TelemetryService.DetectGpus();
+
+        var targets = new List<CleanupTarget>
+        {
             new() { Id = "user_temp", Title = "Временные файлы пользователя (%TEMP%)", FolderPath = Path.GetTempPath(), Pattern = "*", RequiresAdmin = false },
             new() { Id = "win_temp", Title = "Системный Temp (Windows\\Temp)", FolderPath = Path.Combine(winDir, "Temp"), Pattern = "*", RequiresAdmin = true },
             new() { Id = "wu_cache", Title = "Кэш обновлений Windows (SoftwareDistribution)", FolderPath = Path.Combine(winDir, @"SoftwareDistribution\Download"), Pattern = "*", RequiresAdmin = true },
             new() { Id = "thumb_cache", Title = "Кэш эскизов проводника (thumbcache)", FolderPath = Path.Combine(localAppData, @"Microsoft\Windows\Explorer"), Pattern = "thumbcache_*.db", RequiresAdmin = false },
             new() { Id = "wer_reports", Title = "Отчёты об ошибках Windows (WER)", FolderPath = Path.Combine(progData, @"Microsoft\Windows\WER\ReportQueue"), Pattern = "*", RequiresAdmin = true },
+            new() { Id = "bsod_dumps", Title = "Дампы синих экранов (Minidump)", FolderPath = Path.Combine(winDir, "Minidump"), Pattern = "*", RequiresAdmin = true },
             new() { Id = "dx_shader_cache", Title = "Кэш шейдеров DirectX (D3DSCache)", FolderPath = Path.Combine(localAppData, "D3DSCache"), Pattern = "*", RequiresAdmin = false },
-            new() { Id = "nv_shader_cache", Title = "Кэш шейдеров NVIDIA (DXCache)", FolderPath = Path.Combine(localAppData, @"NVIDIA\DXCache"), Pattern = "*", RequiresAdmin = false },
-            new() { Id = "amd_shader_cache", Title = "Кэш шейдеров AMD (DxCache)", FolderPath = Path.Combine(localAppData, @"AMD\DxCache"), Pattern = "*", RequiresAdmin = false },
-            new() { Id = "steam_cache", Title = "Кэш браузера Steam (htmlcache)", FolderPath = Path.Combine(localAppData, @"Steam\htmlcache"), Pattern = "*", RequiresAdmin = false },
-            new() { Id = "discord_cache", Title = "Кэш Discord (Cache)", FolderPath = Path.Combine(appData, @"discord\Cache"), Pattern = "*", RequiresAdmin = false },
-            new() { Id = "epic_cache", Title = "Кэш Epic Games Launcher (webcache)", FolderPath = Path.Combine(localAppData, @"EpicGamesLauncher\Saved\webcache_4430"), Pattern = "*", RequiresAdmin = false },
-        ];
+        };
+
+        if (gpu.HasNvidia)
+        {
+            targets.Add(new() { Id = "nv_shader_cache", Title = "Кэш шейдеров NVIDIA (DXCache)", FolderPath = Path.Combine(localAppData, @"NVIDIA\DXCache"), Pattern = "*", RequiresAdmin = false });
+            string nvInstallers = Path.Combine(sysDrive, "NVIDIA");
+            if (Directory.Exists(nvInstallers))
+                targets.Add(new() { Id = "nv_driver_leftovers", Title = "Остатки установщиков драйверов NVIDIA", FolderPath = nvInstallers, Pattern = "*", RequiresAdmin = true });
+        }
+
+        if (gpu.HasAmd)
+        {
+            targets.Add(new() { Id = "amd_shader_cache", Title = "Кэш шейдеров AMD (DxCache)", FolderPath = Path.Combine(localAppData, @"AMD\DxCache"), Pattern = "*", RequiresAdmin = false });
+            string amdInstallers = Path.Combine(sysDrive, "AMD");
+            if (Directory.Exists(amdInstallers))
+                targets.Add(new() { Id = "amd_driver_leftovers", Title = "Остатки установщиков драйверов AMD", FolderPath = amdInstallers, Pattern = "*", RequiresAdmin = true });
+        }
+
+        string winOld = Path.Combine(sysDrive, "Windows.old");
+        if (Directory.Exists(winOld))
+            targets.Add(new() { Id = "windows_old", Title = "Старая версия Windows (Windows.old)", FolderPath = winOld, Pattern = "*", RequiresAdmin = true });
+
+        targets.Add(new() { Id = "steam_cache", Title = "Кэш браузера Steam (htmlcache)", FolderPath = Path.Combine(localAppData, @"Steam\htmlcache"), Pattern = "*", RequiresAdmin = false });
+        targets.Add(new() { Id = "discord_cache", Title = "Кэш Discord (Cache)", FolderPath = Path.Combine(appData, @"discord\Cache"), Pattern = "*", RequiresAdmin = false });
+        targets.Add(new() { Id = "epic_cache", Title = "Кэш Epic Games Launcher (webcache)", FolderPath = Path.Combine(localAppData, @"EpicGamesLauncher\Saved\webcache_4430"), Pattern = "*", RequiresAdmin = false });
+
+        return targets;
     }
 
     public static void ScanCleanupTargets(IEnumerable<CleanupTarget> targets)
@@ -1290,6 +1315,17 @@ public static class OptimizerService
         {
             return (false, ex.Message);
         }
+    }
+
+    public static (bool ok, string msg) RunWinSxSCleanup()
+    {
+        if (!TelemetryService.IsAdmin())
+            return (false, "Для очистки WinSxS (DISM) требуются права Администратора.");
+
+        var (c, _, e) = RunCmd("dism.exe", "/Online /Cleanup-Image /StartComponentCleanup", 300000);
+        return c == 0
+            ? (true, "Глубокая очистка хранилища компонентов WinSxS завершена.")
+            : (false, string.IsNullOrWhiteSpace(e) ? $"DISM завершился с кодом {c}" : e);
     }
 
     public static void RebootNow()
