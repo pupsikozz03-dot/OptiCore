@@ -16,12 +16,13 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.4.1";
+    public const string CurrentVersion = "v1.5.0";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     private const string FallbackChangelog =
-        "• Добавлен зимний стиль: ледяная тема интерфейса «Зимняя (снег)» и плавный падающий снежок\n" +
-        "• Отдельный переключатель зимнего снегопада в настройках (работает на любой теме и не мешает кликам)";
+        "• Зимняя обнова: добавлены реальные FPS-профили для Rust, CS2 и GTA V (без плацебо и без ухудшения графики по умолчанию)\n" +
+        "• Для Rust: динамический gc.buffer под объём вашей ОЗУ, инкрементальный GC (убирает микрофризы), бинд F6 на сброс утечки ассетов, High Perf GPU в Windows\n" +
+        "• Для CS2 и GTA V: рабочие конфиги autoexec.cfg / commandline.txt, автопоиск папок Steam и полный откат из бэкапа в 1 клик";
 
     public static async Task<string> GetCurrentReleaseNotesAsync()
     {

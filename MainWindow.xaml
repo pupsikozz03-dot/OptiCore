@@ -46,7 +46,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.4.1 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.5.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -638,6 +638,44 @@
 
                                 <TextBlock Text="Отслеживаемые процессы игр:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="TxtMonitoredGamesList" Text="" FontFamily="Cascadia Code, Consolas" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Game FPS Profiles: Rust, CS2, GTA V -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Игровые FPS-профили (Rust • CS2 • GTA V)" FontSize="15.5" FontWeight="Bold"/>
+                                        <TextBlock Text="Реально рабочие настройки без плацебо и с авто-бэкапом перед изменением." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <RadioButton x:Name="GamePillRust" Content="Rust" Style="{StaticResource FilterPill}" GroupName="GameProfile" Tag="rust" IsChecked="True" Checked="GameProfilePill_Checked"/>
+                                        <RadioButton x:Name="GamePillCs2" Content="CS2" Style="{StaticResource FilterPill}" GroupName="GameProfile" Tag="cs2" Checked="GameProfilePill_Checked"/>
+                                        <RadioButton x:Name="GamePillGta5" Content="GTA V" Style="{StaticResource FilterPill}" GroupName="GameProfile" Tag="gta5" Checked="GameProfilePill_Checked"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel LastChildFill="True" Margin="0,0,0,10">
+                                    <Button x:Name="BtnBrowseGameDir" DockPanel.Dock="Right" Content="Обзор..." Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="BtnBrowseGameDir_Click"/>
+                                    <TextBox x:Name="TxtGameProfileDir" Style="{StaticResource DarkTextBox}" Tag="Путь к папке игры..." VerticalContentAlignment="Center"/>
+                                </DockPanel>
+
+                                <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtGameProfileDetails" Text="" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="ChkRustExtraShadows" Content="Дополнительно снизить дальность теней и отключить скины (только для очень слабых ПК)" Margin="0,0,0,8"/>
+                                        <DockPanel LastChildFill="True">
+                                            <Button x:Name="BtnCopyLaunchOpts" DockPanel.Dock="Right" Content="Копировать запуск" Style="{StaticResource SecondaryButton}" MinHeight="30" Padding="10,4" Margin="8,0,0,0" Click="BtnCopyLaunchOpts_Click"/>
+                                            <TextBox x:Name="TxtGameLaunchOpts" Style="{StaticResource DarkTextBox}" IsReadOnly="True" FontFamily="Cascadia Code, Consolas" FontSize="12"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="BtnApplyGameProfile" Content="Применить профиль игры" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnApplyGameProfile_Click"/>
+                                    <Button x:Name="BtnRevertGameProfile" Content="Откатить конфиг" Style="{StaticResource SecondaryButton}" Click="BtnRevertGameProfile_Click"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>

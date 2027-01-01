@@ -1407,6 +1407,74 @@ public partial class MainWindow : Window
         bool ult = PowerAndGpuService.IsUltimatePerformanceActive();
         TxtPowerStatus.Text = ult ? "Активна: Максимальная производительность" : $"Текущая: {TelemetryService.GetActivePowerPlan()}";
         TxtMonitoredGamesList.Text = string.Join(", ", _settings.MonitoredGames);
+        RefreshSelectedGameProfileUi();
+    }
+
+    private string _selectedGameProfileId = "rust";
+
+    private void GameProfilePill_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || sender is not RadioButton rb) return;
+        _selectedGameProfileId = rb.Tag?.ToString() ?? "rust";
+        RefreshSelectedGameProfileUi();
+    }
+
+    private void RefreshSelectedGameProfileUi()
+    {
+        string? detected = GameProfilesService.DetectGameDirectory(_selectedGameProfileId);
+        TxtGameProfileDir.Text = detected ?? "";
+        TxtGameLaunchOpts.Text = GameProfilesService.GetSteamLaunchOptions(_selectedGameProfileId);
+        ChkRustExtraShadows.Visibility = _selectedGameProfileId == "rust" ? Visibility.Visible : Visibility.Collapsed;
+
+        TxtGameProfileDetails.Text = _selectedGameProfileId switch
+        {
+            "rust" => $"Rust (client.cfg): задаст gc.buffer {GameProfilesService.GetRecommendedRustGcBuffer()} под ваш объём ОЗУ, включит инкрементальный сборщик мусора (gc.incremental_enabled true / 2мс) против микрофризов, добавит бинд F6 на сброс утечки ассетов (pool.clear_assets/memory/prefabs) и закрепит High Performance GPU в Windows.",
+            "cs2" => "CS2 (autoexec.cfg): добавит engine_low_latency_sleep_after_client_tick 1 для снижения задержки ввода, отключит лишние трассеры от 1-го лица и закрепит High Performance GPU в Windows. Без плацебо вроде -threads и -high.",
+            "gta5" => "GTA V (commandline.txt): снизит нагрузку на CPU в городе (-pedDensity 0.5, -vehicleDensity 0.5) без мыла и ухудшения текстур, добавит высокий приоритет и High Performance GPU в Windows.",
+            _ => "",
+        };
+    }
+
+    private void BtnBrowseGameDir_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new Forms.FolderBrowserDialog
+        {
+            Description = "Выберите корневую папку с игрой",
+            UseDescriptionForTitle = true,
+        };
+        if (dlg.ShowDialog() == Forms.DialogResult.OK)
+        {
+            TxtGameProfileDir.Text = dlg.SelectedPath;
+        }
+    }
+
+    private void BtnCopyLaunchOpts_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(TxtGameLaunchOpts.Text)) return;
+        Clipboard.SetText(TxtGameLaunchOpts.Text);
+        SetStatus("Параметры запуска Steam скопированы в буфер обмена.");
+    }
+
+    private async void BtnApplyGameProfile_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = TxtGameProfileDir.Text.Trim();
+        bool extra = ChkRustExtraShadows.IsChecked == true;
+        BtnApplyGameProfile.IsEnabled = false;
+        var (ok, msg) = await Task.Run(() => GameProfilesService.ApplyProfile(_selectedGameProfileId, dir, extra));
+        BtnApplyGameProfile.IsEnabled = true;
+        SetStatus(msg);
+        if (!ok) MessageBox.Show(msg, "Игровой профиль", MessageBoxButton.OK, MessageBoxImage.Warning);
+        else MessageBox.Show($"{msg}\n\nНе забудьте также вставить параметры запуска в Steam (кнопка «Копировать запуск»).", "Профиль применён", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnRevertGameProfile_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = TxtGameProfileDir.Text.Trim();
+        BtnRevertGameProfile.IsEnabled = false;
+        var (ok, msg) = await Task.Run(() => GameProfilesService.RevertProfile(_selectedGameProfileId, dir));
+        BtnRevertGameProfile.IsEnabled = true;
+        SetStatus(msg);
+        MessageBox.Show(msg, ok ? "Откат профиля" : "Ошибка", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
     private async void BtnBenchBefore_Click(object sender, RoutedEventArgs e)
