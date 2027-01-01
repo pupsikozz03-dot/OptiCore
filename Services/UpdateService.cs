@@ -16,17 +16,12 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.4.0";
+    public const string CurrentVersion = "v1.4.1";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     private const string FallbackChangelog =
-        "• Умный детект видеокарты (NVIDIA / AMD) в очистке и автонастройка NVIDIA под максимум FPS\n" +
-        "• Расширенный опросник (12 вопросов) для точной настройки без отключения нужного\n" +
-        "• Бенчмарк «До и После» (задержка таймера, скорость RAM и диска, свободная память)\n" +
-        "• Авто-бустер игр (приоритет CPU, сброс RAM и питание при запуске игр)\n" +
-        "• План питания «Ультра-производительность» + разблокировка парковки ядер CPU\n" +
-        "• Глубокая очистка Windows (WinSxS, дампы сбоев, остатки старых драйверов)\n" +
-        "• Простой менеджер фоновых служб Windows и сворачивание в трей + автосброс ОЗУ";
+        "• Добавлен зимний стиль: ледяная тема интерфейса «Зимняя (снег)» и плавный падающий снежок\n" +
+        "• Отдельный переключатель зимнего снегопада в настройках (работает на любой теме и не мешает кликам)";
 
     public static async Task<string> GetCurrentReleaseNotesAsync()
     {

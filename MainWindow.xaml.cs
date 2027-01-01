@@ -43,6 +43,22 @@ public partial class MainWindow : Window
     private GpuVendorInfo? _gpuInfo;
     private const int HotkeyTrimId = 9001;
 
+    // v1.4.1 state: Winter snow overlay
+    private sealed class Snowflake
+    {
+        public required System.Windows.Shapes.Ellipse Dot { get; init; }
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double SpeedY { get; init; }
+        public double SwayAmp { get; init; }
+        public double SwayPhase { get; set; }
+        public double SwaySpeed { get; init; }
+        public double BaseOpacity { get; init; }
+    }
+    private readonly List<Snowflake> _snowflakes = [];
+    private readonly Random _snowRng = new();
+    private DispatcherTimer? _snowTimer;
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
@@ -208,6 +224,7 @@ public partial class MainWindow : Window
         LoadHistory();
         SyncSettingsUi();
         RefreshGamingPanelUi();
+        UpdateSnowState();
 
         if (SettingsService.IsFirstRun)
         {
@@ -292,6 +309,7 @@ public partial class MainWindow : Window
         SetChkMinimizeToTray.IsChecked = _settings.MinimizeToTrayOnClose;
         SetChkAutoTrimRam.IsChecked = _settings.AutoTrimRamEnabled;
         SetChkHotkeyTrim.IsChecked = _settings.HotkeyTrimEnabled;
+        SetChkWinterSnow.IsChecked = _settings.WinterSnowEnabled;
 
         ChkAutoGameBoost.IsChecked = _settings.AutoGameBoostEnabled;
         ChkAutoGamePower.IsChecked = _settings.AutoGameSwitchPower;
@@ -301,6 +319,7 @@ public partial class MainWindow : Window
         ThemeOrange.IsChecked = _settings.AccentTheme == "orange";
         ThemeEmerald.IsChecked = _settings.AccentTheme == "emerald";
         ThemeMonochrome.IsChecked = _settings.AccentTheme == "monochrome";
+        ThemeWinter.IsChecked = _settings.AccentTheme == "winter";
 
         Interval2.IsChecked = _settings.TelemetryIntervalSec == 2;
         Interval3.IsChecked = _settings.TelemetryIntervalSec == 3;
@@ -313,8 +332,16 @@ public partial class MainWindow : Window
     {
         if (_loadingSettingsUi || !IsLoaded || sender is not RadioButton rb) return;
         _settings.AccentTheme = rb.Tag?.ToString() ?? "crimson";
+        if (_settings.AccentTheme == "winter" && !_settings.WinterSnowEnabled)
+        {
+            _settings.WinterSnowEnabled = true;
+            _loadingSettingsUi = true;
+            SetChkWinterSnow.IsChecked = true;
+            _loadingSettingsUi = false;
+        }
         SettingsService.ApplyAccentTheme(_settings.AccentTheme);
         SettingsService.Save(_settings);
+        UpdateSnowState();
         RefreshLiveMetrics();
         SetStatus("Цветовая тема обновлена.");
     }
@@ -324,7 +351,10 @@ public partial class MainWindow : Window
         if (!IsLoaded || sender is not RadioButton rb) return;
         string key = rb.Tag?.ToString() ?? "crimson";
         _settings.AccentTheme = key;
+        if (key == "winter")
+            _settings.WinterSnowEnabled = true;
         SettingsService.ApplyAccentTheme(key);
+        UpdateSnowState();
     }
 
     private void SettingsControl_Changed(object sender, RoutedEventArgs e)
@@ -336,9 +366,11 @@ public partial class MainWindow : Window
         _settings.MinimizeToTrayOnClose = SetChkMinimizeToTray.IsChecked == true;
         _settings.AutoTrimRamEnabled = SetChkAutoTrimRam.IsChecked == true;
         _settings.HotkeyTrimEnabled = SetChkHotkeyTrim.IsChecked == true;
+        _settings.WinterSnowEnabled = SetChkWinterSnow.IsChecked == true;
         ChkAutoBackup.IsChecked = _settings.AutoBackupRegistry;
         SettingsService.Save(_settings);
         ApplyHotkeyRegistration();
+        UpdateSnowState();
         SetStatus("Настройки сохранены.");
     }
 
@@ -1540,5 +1572,92 @@ public partial class MainWindow : Window
         SetStatus(msg);
         if (!ok) MessageBox.Show(msg, "Службы Windows", MessageBoxButton.OK, MessageBoxImage.Warning);
         await LoadServicesAsync();
+    }
+
+    // --- v1.4.1: Lightweight Winter Snow Overlay ---
+    private void UpdateSnowState()
+    {
+        if (!_settings.WinterSnowEnabled)
+        {
+            _snowTimer?.Stop();
+            SnowCanvas.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SnowCanvas.Visibility = Visibility.Visible;
+
+        if (_snowflakes.Count == 0)
+        {
+            double w = ActualWidth > 100 ? ActualWidth : 1240;
+            double h = ActualHeight > 100 ? ActualHeight : 820;
+            var snowBrush1 = new SolidColorBrush(Color.FromRgb(224, 242, 254));
+            var snowBrush2 = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+            snowBrush1.Freeze();
+            snowBrush2.Freeze();
+
+            for (int i = 0; i < 52; i++)
+            {
+                double size = 2.5 + _snowRng.NextDouble() * 4.2;
+                double op = 0.25 + _snowRng.NextDouble() * 0.60;
+                var dot = new System.Windows.Shapes.Ellipse
+                {
+                    Width = size,
+                    Height = size,
+                    Fill = (i % 2 == 0) ? snowBrush1 : snowBrush2,
+                    Opacity = op,
+                };
+                var sf = new Snowflake
+                {
+                    Dot = dot,
+                    X = _snowRng.NextDouble() * w,
+                    Y = _snowRng.NextDouble() * h,
+                    SpeedY = 0.8 + _snowRng.NextDouble() * 1.9,
+                    SwayAmp = 0.35 + _snowRng.NextDouble() * 0.75,
+                    SwayPhase = _snowRng.NextDouble() * Math.PI * 2,
+                    SwaySpeed = 0.03 + _snowRng.NextDouble() * 0.04,
+                    BaseOpacity = op,
+                };
+                Canvas.SetLeft(dot, sf.X);
+                Canvas.SetTop(dot, sf.Y);
+                SnowCanvas.Children.Add(dot);
+                _snowflakes.Add(sf);
+            }
+        }
+
+        if (_snowTimer == null)
+        {
+            _snowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+            _snowTimer.Tick += SnowTimer_Tick;
+        }
+        if (!_snowTimer.IsEnabled)
+            _snowTimer.Start();
+    }
+
+    private void SnowTimer_Tick(object? sender, EventArgs e)
+    {
+        double w = SnowCanvas.ActualWidth > 50 ? SnowCanvas.ActualWidth : ActualWidth;
+        double h = SnowCanvas.ActualHeight > 50 ? SnowCanvas.ActualHeight : ActualHeight;
+        if (w <= 0 || h <= 0) return;
+
+        foreach (var sf in _snowflakes)
+        {
+            sf.Y += sf.SpeedY;
+            sf.SwayPhase += sf.SwaySpeed;
+            sf.X += Math.Sin(sf.SwayPhase) * sf.SwayAmp;
+
+            if (sf.Y > h + 8)
+            {
+                sf.Y = -8;
+                sf.X = _snowRng.NextDouble() * w;
+            }
+            if (sf.X < -8) sf.X = w + 6;
+            else if (sf.X > w + 8) sf.X = -6;
+
+            // Gentle melt/fade near bottom edge
+            double bottomFade = sf.Y > h - 55 ? Math.Clamp((h - sf.Y) / 55.0, 0.0, 1.0) : 1.0;
+            sf.Dot.Opacity = sf.BaseOpacity * bottomFade;
+            Canvas.SetLeft(sf.Dot, sf.X);
+            Canvas.SetTop(sf.Dot, sf.Y);
+        }
     }
 }

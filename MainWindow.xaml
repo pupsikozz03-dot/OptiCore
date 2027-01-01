@@ -46,7 +46,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.4.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.4.1 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -690,6 +690,7 @@
                                     <RadioButton x:Name="ThemeOrange" Content="Оранжевый" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="orange" Checked="ThemePill_Checked"/>
                                     <RadioButton x:Name="ThemeEmerald" Content="Изумрудный" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="emerald" Checked="ThemePill_Checked"/>
                                     <RadioButton x:Name="ThemeMonochrome" Content="Стальной" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="monochrome" Checked="ThemePill_Checked"/>
+                                    <RadioButton x:Name="ThemeWinter" Content="Зимняя (снег)" Style="{StaticResource FilterPill}" GroupName="AppTheme" Tag="winter" Checked="ThemePill_Checked"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -698,6 +699,7 @@
                             <StackPanel>
                                 <TextBlock Text="Поведение и производительность" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
                                 <CheckBox x:Name="SetChkAnimations" Content="Плавные анимации интерфейса (отключите на очень слабых ПК)" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
+                                <CheckBox x:Name="SetChkWinterSnow" Content="Зимний снегопад в интерфейсе (лёгкая анимация)" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
                                 <CheckBox x:Name="SetChkAutoBackup" Content="Автоматически сохранять бэкап реестра перед применением твиков" Margin="0,0,0,12" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
                                 <CheckBox x:Name="SetChkTrimOnStartup" Content="Автоматически освобождать ОЗУ при запуске OptiCore" Margin="0,0,0,14" Checked="SettingsControl_Changed" Unchecked="SettingsControl_Changed"/>
 
@@ -764,6 +766,7 @@
                         <RadioButton x:Name="FirstThemeOrange" Content="Оранжевый" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="orange" Checked="FirstThemePill_Checked"/>
                         <RadioButton x:Name="FirstThemeEmerald" Content="Изумрудный" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="emerald" Checked="FirstThemePill_Checked"/>
                         <RadioButton x:Name="FirstThemeMono" Content="Стальной" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="monochrome" Checked="FirstThemePill_Checked"/>
+                        <RadioButton x:Name="FirstThemeWinter" Content="Зимняя (снег)" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="winter" Checked="FirstThemePill_Checked"/>
                     </WrapPanel>
 
                     <CheckBox x:Name="FirstChkAnimations" IsChecked="True" Content="Плавные анимации интерфейса" Margin="0,0,0,10"/>
@@ -859,5 +862,7 @@
                 </Grid>
             </Border>
         </Grid>
+        <!-- Winter Snow Overlay (click-through) -->
+        <Canvas x:Name="SnowCanvas" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True" Visibility="Collapsed"/>
     </Grid>
 </Window>

@@ -22,6 +22,7 @@ public sealed class AppSettings
     public bool HotkeyTrimEnabled { get; set; } = true;
     public bool AutoGameBoostEnabled { get; set; } = false;
     public bool AutoGameSwitchPower { get; set; } = true;
+    public bool WinterSnowEnabled { get; set; } = false;
     public List<string> MonitoredGames { get; set; } =
     [
         "cs2.exe",
@@ -77,6 +78,7 @@ public static class SettingsService
             "orange" => ("#EA580C", "#F97316", "#29EA580C", "#FFFFFF"),
             "emerald" => ("#10B981", "#34D399", "#2910B981", "#FFFFFF"),
             "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1", "#0D0B0C"),
+            "winter" => ("#38BDF8", "#7DD3FC", "#2938BDF8", "#0A1016"),
             _ => ("#DC2626", "#EF4444", "#29DC2626", "#FFFFFF"),
         };
 
