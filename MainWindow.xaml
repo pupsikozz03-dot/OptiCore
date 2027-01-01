@@ -46,7 +46,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.5.0 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.5.1 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -664,7 +664,36 @@
                                 <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock x:Name="TxtGameProfileDetails" Text="" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <CheckBox x:Name="ChkRustExtraShadows" Content="Дополнительно снизить дальность теней и отключить скины (только для очень слабых ПК)" Margin="0,0,0,8"/>
+
+                                        <!-- Granular Rust Commands Constructor -->
+                                        <StackPanel x:Name="PanelRustConstructor">
+                                            <TextBlock Text="Выберите команды для записи в client.cfg (каждую можно включить или выключить):" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,8"/>
+                                            <ItemsControl x:Name="RustCommandsList">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                            <DockPanel>
+                                                                <Border DockPanel.Dock="Right" Background="{DynamicResource AccentDimBrush}" CornerRadius="5" Padding="7,3" VerticalAlignment="Top" Margin="8,0,0,0">
+                                                                    <TextBlock Text="{Binding CommandPreview}" FontFamily="Cascadia Code, Consolas" FontSize="10.5" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                                                </Border>
+                                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,2,10,0" Cursor="Hand"/>
+                                                                <StackPanel>
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13"/>
+                                                                        <TextBlock Text="{Binding Category, StringFormat=' • {0}'}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <TextBlock Text="Свои дополнительные команды для Rust (по одной на строке):" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,6"/>
+                                            <TextBox x:Name="TxtRustCustomCommands" Style="{StaticResource DarkTextBox}" AcceptsReturn="True" Height="74" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Padding="10,8" FontFamily="Cascadia Code, Consolas" FontSize="12" Margin="0,0,0,10" Tag="Например:&#x0a;hitnotify.notification_level 2&#x0a;input.autocrouch true"/>
+                                        </StackPanel>
+
                                         <DockPanel LastChildFill="True">
                                             <Button x:Name="BtnCopyLaunchOpts" DockPanel.Dock="Right" Content="Копировать запуск" Style="{StaticResource SecondaryButton}" MinHeight="30" Padding="10,4" Margin="8,0,0,0" Click="BtnCopyLaunchOpts_Click"/>
                                             <TextBox x:Name="TxtGameLaunchOpts" Style="{StaticResource DarkTextBox}" IsReadOnly="True" FontFamily="Cascadia Code, Consolas" FontSize="12"/>
@@ -674,7 +703,8 @@
 
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="BtnApplyGameProfile" Content="Применить профиль игры" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnApplyGameProfile_Click"/>
-                                    <Button x:Name="BtnRevertGameProfile" Content="Откатить конфиг" Style="{StaticResource SecondaryButton}" Click="BtnRevertGameProfile_Click"/>
+                                    <Button x:Name="BtnRevertGameProfile" Content="Откатить конфиг" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnRevertGameProfile_Click"/>
+                                    <Button x:Name="BtnOpenGameCfg" Content="Открыть client.cfg" Style="{StaticResource SecondaryButton}" Click="BtnOpenGameCfg_Click"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>

@@ -1411,6 +1411,7 @@ public partial class MainWindow : Window
     }
 
     private string _selectedGameProfileId = "rust";
+    private List<RustCommandOption>? _rustCommandOptions;
 
     private void GameProfilePill_Checked(object sender, RoutedEventArgs e)
     {
@@ -1424,12 +1425,20 @@ public partial class MainWindow : Window
         string? detected = GameProfilesService.DetectGameDirectory(_selectedGameProfileId);
         TxtGameProfileDir.Text = detected ?? "";
         TxtGameLaunchOpts.Text = GameProfilesService.GetSteamLaunchOptions(_selectedGameProfileId);
-        ChkRustExtraShadows.Visibility = _selectedGameProfileId == "rust" ? Visibility.Visible : Visibility.Collapsed;
+
+        bool isRust = _selectedGameProfileId == "rust";
+        PanelRustConstructor.Visibility = isRust ? Visibility.Visible : Visibility.Collapsed;
+        BtnOpenGameCfg.Visibility = isRust ? Visibility.Visible : Visibility.Collapsed;
+        if (isRust && _rustCommandOptions == null)
+        {
+            _rustCommandOptions = GameProfilesService.CreateRustCommandOptions();
+            RustCommandsList.ItemsSource = _rustCommandOptions;
+        }
 
         TxtGameProfileDetails.Text = _selectedGameProfileId switch
         {
-            "rust" => $"Rust (client.cfg): задаст gc.buffer {GameProfilesService.GetRecommendedRustGcBuffer()} под ваш объём ОЗУ, включит инкрементальный сборщик мусора (gc.incremental_enabled true / 2мс) против микрофризов, добавит бинд F6 на сброс утечки ассетов (pool.clear_assets/memory/prefabs) и закрепит High Performance GPU в Windows.",
-            "cs2" => "CS2 (autoexec.cfg): добавит engine_low_latency_sleep_after_client_tick 1 для снижения задержки ввода, отключит лишние трассеры от 1-го лица и закрепит High Performance GPU в Windows. Без плацебо вроде -threads и -high.",
+            "rust" => "Настройте команды Rust ниже (все изменения записываются в cfg\\client.cfg с авто-бэкапом + High Perf GPU в Windows):",
+            "cs2" => "CS2 (autoexec.cfg): добавит engine_low_latency_sleep_after_client_tick 1 для снижения задержки ввода, отключит лишние трассеры от 1-го лица и закрепит High Performance GPU в Windows.",
             "gta5" => "GTA V (commandline.txt): снизит нагрузку на CPU в городе (-pedDensity 0.5, -vehicleDensity 0.5) без мыла и ухудшения текстур, добавит высокий приоритет и High Performance GPU в Windows.",
             _ => "",
         };
@@ -1458,13 +1467,17 @@ public partial class MainWindow : Window
     private async void BtnApplyGameProfile_Click(object sender, RoutedEventArgs e)
     {
         string dir = TxtGameProfileDir.Text.Trim();
-        bool extra = ChkRustExtraShadows.IsChecked == true;
+        string customRust = TxtRustCustomCommands.Text;
         BtnApplyGameProfile.IsEnabled = false;
-        var (ok, msg) = await Task.Run(() => GameProfilesService.ApplyProfile(_selectedGameProfileId, dir, extra));
+
+        var (ok, msg) = _selectedGameProfileId == "rust"
+            ? await Task.Run(() => GameProfilesService.ApplyRustProfile(dir, _rustCommandOptions ?? [], customRust))
+            : await Task.Run(() => GameProfilesService.ApplyProfile(_selectedGameProfileId, dir));
+
         BtnApplyGameProfile.IsEnabled = true;
         SetStatus(msg);
         if (!ok) MessageBox.Show(msg, "Игровой профиль", MessageBoxButton.OK, MessageBoxImage.Warning);
-        else MessageBox.Show($"{msg}\n\nНе забудьте также вставить параметры запуска в Steam (кнопка «Копировать запуск»).", "Профиль применён", MessageBoxButton.OK, MessageBoxImage.Information);
+        else MessageBox.Show($"{msg}\n\nПри желании вставьте параметры запуска в Steam (кнопка «Копировать запуск»).", "Профиль применён", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private async void BtnRevertGameProfile_Click(object sender, RoutedEventArgs e)
@@ -1475,6 +1488,18 @@ public partial class MainWindow : Window
         BtnRevertGameProfile.IsEnabled = true;
         SetStatus(msg);
         MessageBox.Show(msg, ok ? "Откат профиля" : "Ошибка", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private void BtnOpenGameCfg_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = TxtGameProfileDir.Text.Trim();
+        string cfg = System.IO.Path.Combine(dir, "cfg", "client.cfg");
+        if (!System.IO.File.Exists(cfg))
+        {
+            MessageBox.Show("Файл client.cfg ещё не найден. Сначала укажите папку Rust и примените профиль.", "Rust Config", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        Process.Start(new ProcessStartInfo("notepad.exe", $"\"{cfg}\"") { UseShellExecute = true });
     }
 
     private async void BtnBenchBefore_Click(object sender, RoutedEventArgs e)

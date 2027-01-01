@@ -16,13 +16,13 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.5.0";
+    public const string CurrentVersion = "v1.5.1";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     private const string FallbackChangelog =
-        "• Зимняя обнова: добавлены реальные FPS-профили для Rust, CS2 и GTA V (без плацебо и без ухудшения графики по умолчанию)\n" +
-        "• Для Rust: динамический gc.buffer под объём вашей ОЗУ, инкрементальный GC (убирает микрофризы), бинд F6 на сброс утечки ассетов, High Perf GPU в Windows\n" +
-        "• Для CS2 и GTA V: рабочие конфиги autoexec.cfg / commandline.txt, автопоиск папок Steam и полный откат из бэкапа в 1 клик";
+        "• Конструктор конфига Rust (client.cfg): 12 отдельных команд с подробными объяснениями и чекбоксами\n" +
+        "• Можно по отдельности включать/отключать: ноги (legs.enablelegs 0), отключение обломков взрывов (maxgibs -1), зернистость/блум, физику прыжков (physics.steps 60), Alt-камеру (headlerp 1000), тени и скины\n" +
+        "• Добавлено поле для ввода любых своих команд Rust + кнопка быстрого открытия client.cfg";
 
     public static async Task<string> GetCurrentReleaseNotesAsync()
     {
