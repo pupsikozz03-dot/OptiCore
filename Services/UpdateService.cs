@@ -16,13 +16,12 @@ public sealed class UpdateInfo
 
 public static class UpdateService
 {
-    public const string CurrentVersion = "v1.5.1";
+    public const string CurrentVersion = "v1.5.2";
     private const string LatestReleaseApi = "https://api.github.com/repos/pupsikozz03-dot/OptiCore/releases/latest";
 
     private const string FallbackChangelog =
-        "• Конструктор конфига Rust (client.cfg): 12 отдельных команд с подробными объяснениями и чекбоксами\n" +
-        "• Можно по отдельности включать/отключать: ноги (legs.enablelegs 0), отключение обломков взрывов (maxgibs -1), зернистость/блум, физику прыжков (physics.steps 60), Alt-камеру (headlerp 1000), тени и скины\n" +
-        "• Добавлено поле для ввода любых своих команд Rust + кнопка быстрого открытия client.cfg";
+        "• Полноценная зимняя тема: теперь при выборе «Зимняя (снег)» меняются и фоны окна/карточек на глубокий зимний синий, и иконка приложения на синюю, и все цвета при наведении\n" +
+        "• Конструктор конфига Rust (client.cfg) без устаревших команд + ровный шрифт и нейтральные плашки команд";
 
     public static async Task<string> GetCurrentReleaseNotesAsync()
     {

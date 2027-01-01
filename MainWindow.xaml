@@ -6,7 +6,7 @@
         Icon="pack://application:,,,/Assets/opticore.ico"
         WindowStyle="SingleBorderWindow"
         AllowsTransparency="False"
-        Background="{StaticResource BgCanvasBrush}"
+        Background="{DynamicResource BgCanvasBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"
         TextElement.Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="pack://application:,,,/Fonts/#Rubik"
@@ -30,7 +30,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0" Padding="16,20">
+        <Border Grid.Column="0" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0" Padding="16,20">
             <DockPanel LastChildFill="True">
                 <!-- Brand -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
@@ -42,16 +42,16 @@
                                 </VisualBrush.Visual>
                             </VisualBrush>
                         </Border.OpacityMask>
-                        <Image Source="pack://application:,,,/Assets/opticore_icon.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Image x:Name="SidebarBrandIcon" Source="pack://application:,,,/Assets/opticore_icon.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="OptiCore" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersion" Text="v1.5.1 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtAppVersion" Text="v1.5.2 • Native Optimizer" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
                 <!-- Admin Status -->
-                <Border DockPanel.Dock="Top" Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,16">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,16">
                     <StackPanel>
                         <Border x:Name="AdminBadgeBorder" Background="{StaticResource WarnDimBrush}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left">
                             <TextBlock x:Name="AdminBadgeText" Text="Проверка прав..." FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarnBrush}"/>
@@ -68,7 +68,7 @@
                             <Button x:Name="BtnUpdateApp" Content="Обновить" Style="{StaticResource PrimaryButton}" MinHeight="32" Padding="10,5" FontSize="12" Click="BtnUpdateApp_Click"/>
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,10">
+                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <controls:CircularGauge x:Name="SidebarGauge" Width="44" Height="44" StrokeWidth="4.5" ValueFontSize="11" Margin="0,0,10,0"/>
                             <StackPanel VerticalAlignment="Center">
@@ -77,7 +77,7 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
                         <Button x:Name="BtnTrimRam" Content="Освободить ОЗУ сейчас" Style="{StaticResource SecondaryButton}" Click="BtnTrimRam_Click"/>
                     </Border>
                 </StackPanel>
@@ -206,7 +206,7 @@
                                         <TextBlock Text="Процессор (CPU)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="TxtCpuVal" Text="--%" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/>
                                     </DockPanel>
-                                    <ProgressBar x:Name="BarCpu" Height="8" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
+                                    <ProgressBar x:Name="BarCpu" Height="8" Maximum="100" Value="0" Background="{DynamicResource BgCanvasBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
                                     <TextBlock x:Name="TxtCpuMeta" Text="--" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
                                 </StackPanel>
                             </Border>
@@ -218,7 +218,7 @@
                                         <TextBlock Text="Память (RAM)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="TxtRamVal" Text="--%" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right"/>
                                     </DockPanel>
-                                    <ProgressBar x:Name="BarRam" Height="8" Maximum="100" Value="0" Background="{StaticResource BgCanvasBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
+                                    <ProgressBar x:Name="BarRam" Height="8" Maximum="100" Value="0" Background="{DynamicResource BgCanvasBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
                                     <TextBlock x:Name="TxtRamMeta" Text="--" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Border>
@@ -239,7 +239,7 @@
                                                 <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                 <TextBlock Text="{Binding PercentText}" FontFamily="pack://application:,,,/Fonts/#Rubik" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right"/>
                                             </DockPanel>
-                                            <ProgressBar Height="8" Maximum="100" Value="{Binding Percent}" Background="{StaticResource BgCanvasBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
+                                            <ProgressBar Height="8" Maximum="100" Value="{Binding Percent}" Background="{DynamicResource BgCanvasBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,0,0,8"/>
                                             <TextBlock Text="{Binding MetaText}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
                                         </StackPanel>
                                     </Border>
@@ -478,7 +478,7 @@
                                     <Border Style="{StaticResource CardBorder}" Padding="14" Margin="0,0,0,8" Loaded="StartupCard_Loaded">
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                                <Border Background="{DynamicResource BgElevatedBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
                                                     <TextBlock Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                 </Border>
                                                 <Button Content="{Binding ToggleButtonLabel}" Style="{StaticResource SecondaryButton}" MinHeight="32" Padding="12,5" FontSize="12" Tag="{Binding}" Click="BtnToggleStartup_Click"/>
@@ -549,25 +549,25 @@
                                 </DockPanel>
 
                                 <UniformGrid Columns="4" Margin="0,6,0,4">
-                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="Таймер Windows" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                                             <TextBlock x:Name="TxtBenchTimer" Text="— мс" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
-                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="Скорость ОЗУ" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                                             <TextBlock x:Name="TxtBenchRam" Text="— МБ/с" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
-                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="Отклик диска" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                                             <TextBlock x:Name="TxtBenchDisk" Text="— мс" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
-                                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                                         <StackPanel>
                                             <TextBlock Text="Свободно ОЗУ" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                                             <TextBlock x:Name="TxtBenchFreeRam" Text="— ГБ" FontSize="15" FontWeight="Bold" Margin="0,4,0,0"/>
@@ -661,7 +661,7 @@
                                     <TextBox x:Name="TxtGameProfileDir" Style="{StaticResource DarkTextBox}" Tag="Путь к папке игры..." VerticalContentAlignment="Center"/>
                                 </DockPanel>
 
-                                <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+                                <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock x:Name="TxtGameProfileDetails" Text="" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
@@ -671,9 +671,9 @@
                                             <ItemsControl x:Name="RustCommandsList">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                        <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
                                                             <DockPanel>
-                                                                <Border DockPanel.Dock="Right" Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Top" Margin="8,0,0,0">
+                                                                <Border DockPanel.Dock="Right" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Top" Margin="8,0,0,0">
                                                                     <TextBlock Text="{Binding CommandPreview}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                                 </Border>
                                                                 <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,2,10,0" Cursor="Hand"/>
@@ -726,7 +726,7 @@
                                     <Border Style="{StaticResource CardBorder}" Padding="14" Margin="0,0,0,8">
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                                <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                                <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
                                                     <TextBlock Text="{Binding StatusLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                 </Border>
                                                 <Button Content="{Binding ActionLabel}" Style="{StaticResource SecondaryButton}" MinHeight="32" Padding="12,5" Tag="{Binding}" Click="BtnToggleService_Click"/>
@@ -791,7 +791,7 @@
             </ScrollViewer>
 
             <!-- Sticky Action Bar & Status Bar -->
-            <Border Grid.Row="3" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="28,10">
+            <Border Grid.Row="3" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="28,10">
                 <DockPanel LastChildFill="True">
                     <StackPanel x:Name="ActionButtonsGroup" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
                         <CheckBox x:Name="ChkAutoBackup" IsChecked="True" Content="Бэкап реестра" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0" Cursor="Hand"/>
@@ -818,10 +818,10 @@
 
         <!-- First-Run Welcome & Settings Overlay -->
         <Grid x:Name="FirstRunOverlay" Grid.ColumnSpan="2" Background="#CC090708" Visibility="Collapsed">
-            <Border Style="{StaticResource CardBorder}" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{StaticResource BorderStrongBrush}">
+            <Border Style="{StaticResource CardBorder}" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{DynamicResource BorderStrongBrush}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <Image Source="pack://application:,,,/Assets/opticore_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
+                        <Image x:Name="FirstRunBrandIcon" Source="pack://application:,,,/Assets/opticore_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Добро пожаловать в OptiCore" FontSize="19" FontWeight="Bold"/>
                             <TextBlock Text="Быстрая настройка перед первым запуском" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
@@ -848,17 +848,17 @@
 
         <!-- Post-Update What's New Overlay -->
         <Grid x:Name="WhatsNewOverlay" Grid.ColumnSpan="2" Background="#CC090708" Visibility="Collapsed">
-            <Border Style="{StaticResource CardBorder}" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{StaticResource BorderStrongBrush}">
+            <Border Style="{StaticResource CardBorder}" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{DynamicResource BorderStrongBrush}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <Image Source="pack://application:,,,/Assets/opticore_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
+                        <Image x:Name="WhatsNewBrandIcon" Source="pack://application:,,,/Assets/opticore_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="TxtWhatsNewTitle" Text="OptiCore обновлён!" FontSize="19" FontWeight="Bold"/>
                             <TextBlock Text="Список изменений в новой версии" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </StackPanel>
 
-                    <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,18">
+                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,18">
                         <TextBlock x:Name="TxtWhatsNewBody" Text="Загрузка..." FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="21"/>
                     </Border>
 
@@ -869,7 +869,7 @@
 
         <!-- Optimization Quiz Wizard Overlay -->
         <Grid x:Name="QuizOverlay" Grid.ColumnSpan="2" Background="#D8090708" Visibility="Collapsed">
-            <Border Style="{StaticResource CardBorder}" Width="580" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{StaticResource BorderStrongBrush}">
+            <Border Style="{StaticResource CardBorder}" Width="580" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26" BorderBrush="{DynamicResource BorderStrongBrush}">
                 <Grid>
                     <!-- Step A: Question -->
                     <StackPanel x:Name="QuizPanelQuestion" Visibility="Visible">
@@ -889,7 +889,7 @@
                     <StackPanel x:Name="QuizPanelReview" Visibility="Collapsed">
                         <TextBlock Text="Вот что будет активировано" FontSize="19" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBlock Text="На основе твоих ответов программа подобрала оптимальный набор действий:" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
-                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="14" MaxHeight="260" Margin="0,0,0,18">
+                        <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="14" MaxHeight="260" Margin="0,0,0,18">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <TextBlock x:Name="TxtQuizSummary" Text="" FontSize="13" TextWrapping="Wrap" LineHeight="22"/>
                             </ScrollViewer>
@@ -905,7 +905,7 @@
                         <TextBlock Text="Применение оптимизации..." FontSize="19" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBlock x:Name="TxtQuizLiveAction" Text="Подготовка..." FontSize="13" Foreground="{DynamicResource AccentHoverBrush}" Margin="0,0,0,12"/>
                         <ProgressBar x:Name="QuizProgressBar" Height="10" Maximum="100" Value="0" Margin="0,0,0,14"/>
-                        <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Height="190">
+                        <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Height="190">
                             <ScrollViewer x:Name="QuizLogScroll" VerticalScrollBarVisibility="Auto">
                                 <TextBlock x:Name="TxtQuizLiveLog" Text="" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20"/>
                             </ScrollViewer>

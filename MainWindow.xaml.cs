@@ -225,6 +225,7 @@ public partial class MainWindow : Window
         SyncSettingsUi();
         RefreshGamingPanelUi();
         UpdateSnowState();
+        UpdateBrandIcons();
 
         if (SettingsService.IsFirstRun)
         {
@@ -342,6 +343,7 @@ public partial class MainWindow : Window
         SettingsService.ApplyAccentTheme(_settings.AccentTheme);
         SettingsService.Save(_settings);
         UpdateSnowState();
+        UpdateBrandIcons();
         RefreshLiveMetrics();
         SetStatus("Цветовая тема обновлена.");
     }
@@ -355,6 +357,18 @@ public partial class MainWindow : Window
             _settings.WinterSnowEnabled = true;
         SettingsService.ApplyAccentTheme(key);
         UpdateSnowState();
+        UpdateBrandIcons();
+    }
+
+    private void UpdateBrandIcons()
+    {
+        string uri = _settings.AccentTheme == "winter"
+            ? "pack://application:,,,/Assets/opticore_icon_winter.png"
+            : "pack://application:,,,/Assets/opticore_icon.png";
+        var img = new System.Windows.Media.Imaging.BitmapImage(new Uri(uri));
+        SidebarBrandIcon.Source = img;
+        FirstRunBrandIcon.Source = img;
+        WhatsNewBrandIcon.Source = img;
     }
 
     private void SettingsControl_Changed(object sender, RoutedEventArgs e)

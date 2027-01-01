@@ -78,9 +78,16 @@ public static class SettingsService
             "orange" => ("#EA580C", "#F97316", "#29EA580C", "#FFFFFF"),
             "emerald" => ("#10B981", "#34D399", "#2910B981", "#FFFFFF"),
             "monochrome" => ("#CBD5E1", "#F1F5F9", "#26CBD5E1", "#0D0B0C"),
-            "winter" => ("#38BDF8", "#7DD3FC", "#2938BDF8", "#0A1016"),
+            "winter" => ("#22A8FF", "#5CC2FF", "#2922A8FF", "#FFFFFF"),
             _ => ("#DC2626", "#EF4444", "#29DC2626", "#FFFFFF"),
         };
+
+        bool isWinter = themeKey == "winter";
+        string bgCanvas = isWinter ? "#080E17" : "#0D0B0C";
+        string bgSurface = isWinter ? "#0E1726" : "#151113";
+        string bgElevated = isWinter ? "#152236" : "#1D1719";
+        string borderSubtle = isWinter ? "#1F324D" : "#261F22";
+        string borderStrong = isWinter ? "#2C466B" : "#382D31";
 
         var res = Application.Current.Resources;
         res["AccentColor"] = (Color)ColorConverter.ConvertFromString(mainHex);
@@ -90,5 +97,16 @@ public static class SettingsService
         res["AccentHoverBrush"] = new SolidColorBrush((Color)res["AccentHoverColor"]);
         res["AccentDimBrush"] = new SolidColorBrush((Color)res["AccentDimColor"]);
         res["AccentTextBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(textHex));
+
+        res["BgCanvasColor"] = (Color)ColorConverter.ConvertFromString(bgCanvas);
+        res["BgSurfaceColor"] = (Color)ColorConverter.ConvertFromString(bgSurface);
+        res["BgElevatedColor"] = (Color)ColorConverter.ConvertFromString(bgElevated);
+        res["BorderSubtleColor"] = (Color)ColorConverter.ConvertFromString(borderSubtle);
+        res["BorderStrongColor"] = (Color)ColorConverter.ConvertFromString(borderStrong);
+        res["BgCanvasBrush"] = new SolidColorBrush((Color)res["BgCanvasColor"]);
+        res["BgSurfaceBrush"] = new SolidColorBrush((Color)res["BgSurfaceColor"]);
+        res["BgElevatedBrush"] = new SolidColorBrush((Color)res["BgElevatedColor"]);
+        res["BorderSubtleBrush"] = new SolidColorBrush((Color)res["BorderSubtleColor"]);
+        res["BorderStrongBrush"] = new SolidColorBrush((Color)res["BorderStrongColor"]);
     }
 }
