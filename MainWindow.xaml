@@ -830,11 +830,11 @@
 
                     <TextBlock Text="Цвет акцента" FontWeight="SemiBold" Margin="0,4,0,8"/>
                     <WrapPanel Margin="0,0,0,14">
-                        <RadioButton x:Name="FirstThemeCrimson" Content="Красный" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="crimson" IsChecked="True" Checked="FirstThemePill_Checked"/>
+                        <RadioButton x:Name="FirstThemeCrimson" Content="Красный" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="crimson" Checked="FirstThemePill_Checked"/>
                         <RadioButton x:Name="FirstThemeOrange" Content="Оранжевый" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="orange" Checked="FirstThemePill_Checked"/>
                         <RadioButton x:Name="FirstThemeEmerald" Content="Изумрудный" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="emerald" Checked="FirstThemePill_Checked"/>
                         <RadioButton x:Name="FirstThemeMono" Content="Стальной" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="monochrome" Checked="FirstThemePill_Checked"/>
-                        <RadioButton x:Name="FirstThemeWinter" Content="Зимняя (снег)" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="winter" Checked="FirstThemePill_Checked"/>
+                        <RadioButton x:Name="FirstThemeWinter" Content="Зимняя (снег)" Style="{StaticResource FilterPill}" GroupName="FirstTheme" Tag="winter" IsChecked="True" Checked="FirstThemePill_Checked"/>
                     </WrapPanel>
 
                     <CheckBox x:Name="FirstChkAnimations" IsChecked="True" Content="Плавные анимации интерфейса" Margin="0,0,0,10"/>

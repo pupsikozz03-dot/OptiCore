@@ -247,7 +247,17 @@ public partial class MainWindow : Window
             }
 
             if (!string.Equals(_settings.LastSeenVersion, UpdateService.CurrentVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                // One-time switch to Winter Blue + Snow on updating to Winter Edition
+                _settings.AccentTheme = "winter";
+                _settings.WinterSnowEnabled = true;
+                SettingsService.ApplyAccentTheme("winter");
+                SettingsService.Save(_settings);
+                SyncSettingsUi();
+                UpdateSnowState();
+                UpdateBrandIcons();
                 _ = ShowWhatsNewAsync();
+            }
         }
 
         _ = CheckForUpdatesAsync();

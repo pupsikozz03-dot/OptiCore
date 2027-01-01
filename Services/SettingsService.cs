@@ -8,7 +8,7 @@ namespace OptiCore.Services;
 
 public sealed class AppSettings
 {
-    public string AccentTheme { get; set; } = "crimson"; // crimson | orange | emerald | monochrome
+    public string AccentTheme { get; set; } = "winter"; // crimson | orange | emerald | monochrome | winter
     public bool AnimationsEnabled { get; set; } = true;
     public bool AutoBackupRegistry { get; set; } = true;
     public bool TrimRamOnStartup { get; set; } = false;
@@ -22,7 +22,7 @@ public sealed class AppSettings
     public bool HotkeyTrimEnabled { get; set; } = true;
     public bool AutoGameBoostEnabled { get; set; } = false;
     public bool AutoGameSwitchPower { get; set; } = true;
-    public bool WinterSnowEnabled { get; set; } = false;
+    public bool WinterSnowEnabled { get; set; } = true;
     public List<string> MonitoredGames { get; set; } =
     [
         "cs2.exe",
