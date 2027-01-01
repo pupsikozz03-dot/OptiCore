@@ -47,38 +47,48 @@ public static class UpdateService
     {
         try
         {
+            // 1. Primary check via web redirect (no GitHub API rate limit!)
+            using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+            using var webHttp = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(6) };
+            webHttp.DefaultRequestHeaders.UserAgent.ParseAdd("OptiCore/" + CurrentVersion);
+
+            using var resp = await webHttp.GetAsync("https://github.com/pupsikozz03-dot/OptiCore/releases/latest");
+            string? loc = resp.Headers.Location?.ToString();
+            if (!string.IsNullOrWhiteSpace(loc))
+            {
+                int tagIdx = loc.LastIndexOf("/tag/", StringComparison.OrdinalIgnoreCase);
+                if (tagIdx >= 0)
+                {
+                    string tag = loc[(tagIdx + 5)..].Trim().Trim('/');
+                    if (!string.IsNullOrWhiteSpace(tag) && !string.Equals(tag, CurrentVersion, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new UpdateInfo
+                        {
+                            UpdateAvailable = true,
+                            LatestTag = tag,
+                            DownloadUrl = $"https://github.com/pupsikozz03-dot/OptiCore/releases/download/{tag}/OptiCore.exe",
+                        };
+                    }
+                    return new UpdateInfo { UpdateAvailable = false, LatestTag = CurrentVersion };
+                }
+            }
+
+            // 2. Fallback to GitHub REST API
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("OptiCore/" + CurrentVersion);
             var json = await http.GetStringAsync(LatestReleaseApi);
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
-            string tag = root.TryGetProperty("tag_name", out var tagEl) ? (tagEl.GetString() ?? "") : "";
-            if (string.IsNullOrWhiteSpace(tag) || string.Equals(tag, CurrentVersion, StringComparison.OrdinalIgnoreCase))
+            string apiTag = root.TryGetProperty("tag_name", out var tagEl) ? (tagEl.GetString() ?? "") : "";
+            if (string.IsNullOrWhiteSpace(apiTag) || string.Equals(apiTag, CurrentVersion, StringComparison.OrdinalIgnoreCase))
                 return new UpdateInfo { UpdateAvailable = false, LatestTag = CurrentVersion };
 
-            string exeUrl = "";
-            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    string name = asset.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
-                    string url = asset.TryGetProperty("browser_download_url", out var uEl) ? (uEl.GetString() ?? "") : "";
-                    if (name.Equals("OptiCore.exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        exeUrl = url;
-                        break;
-                    }
-                }
-            }
-
-            if (string.IsNullOrEmpty(exeUrl))
-                exeUrl = "https://github.com/pupsikozz03-dot/OptiCore/releases/latest";
-
+            string exeUrl = $"https://github.com/pupsikozz03-dot/OptiCore/releases/download/{apiTag}/OptiCore.exe";
             return new UpdateInfo
             {
                 UpdateAvailable = true,
-                LatestTag = tag,
+                LatestTag = apiTag,
                 DownloadUrl = exeUrl,
             };
         }
