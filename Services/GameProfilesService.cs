@@ -162,16 +162,6 @@ public static class GameProfilesService
                 IsSelected = false,
                 KeyValues = new() { ["graphics.itemskins"] = "0" },
             },
-            new()
-            {
-                Id = "rust_grass_off",
-                Title = "Отключить рендер травы (grass.on false)",
-                Description = "Убирает прорисовку травы — ощутимо поднимает FPS на слабых видеокартах.",
-                CommandPreview = "grass.on false",
-                Category = "Для слабых ПК",
-                IsSelected = false,
-                KeyValues = new() { ["grass.on"] = "false" },
-            },
         ];
     }
 
