@@ -134,16 +134,6 @@ public static class GameProfilesService
             },
             new()
             {
-                Id = "rust_physics_steps",
-                Title = "Повышенная точность прыжков (physics.steps 60)",
-                Description = "Повышает частоту расчёта физики до 60 шагов — проще запрыгивать на ящики, печи и в окна.",
-                CommandPreview = "physics.steps 60",
-                Category = "Удобство",
-                IsSelected = false,
-                KeyValues = new() { ["physics.steps"] = "60" },
-            },
-            new()
-            {
                 Id = "rust_shadowdistance",
                 Title = "Отключить дальние тени (сильный буст CPU/GPU)",
                 Description = "Тени в Rust сильно грузят процессор. Обнуление дистанции даёт заметный прирост FPS на слабых ПК.",

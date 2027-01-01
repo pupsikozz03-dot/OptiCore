@@ -673,8 +673,8 @@
                                                     <DataTemplate>
                                                         <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
                                                             <DockPanel>
-                                                                <Border DockPanel.Dock="Right" Background="{DynamicResource AccentDimBrush}" CornerRadius="5" Padding="7,3" VerticalAlignment="Top" Margin="8,0,0,0">
-                                                                    <TextBlock Text="{Binding CommandPreview}" FontFamily="Cascadia Code, Consolas" FontSize="10.5" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                                                <Border DockPanel.Dock="Right" Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Top" Margin="8,0,0,0">
+                                                                    <TextBlock Text="{Binding CommandPreview}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                                 </Border>
                                                                 <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,2,10,0" Cursor="Hand"/>
                                                                 <StackPanel>
@@ -691,12 +691,12 @@
                                             </ItemsControl>
 
                                             <TextBlock Text="Свои дополнительные команды для Rust (по одной на строке):" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,6"/>
-                                            <TextBox x:Name="TxtRustCustomCommands" Style="{StaticResource DarkTextBox}" AcceptsReturn="True" Height="74" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Padding="10,8" FontFamily="Cascadia Code, Consolas" FontSize="12" Margin="0,0,0,10" Tag="Например:&#x0a;hitnotify.notification_level 2&#x0a;input.autocrouch true"/>
+                                            <TextBox x:Name="TxtRustCustomCommands" Style="{StaticResource DarkTextBox}" AcceptsReturn="True" Height="74" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Padding="10,8" FontSize="12.5" Margin="0,0,0,10" Tag="Например:&#x0a;hitnotify.notification_level 2&#x0a;input.autocrouch true"/>
                                         </StackPanel>
 
                                         <DockPanel LastChildFill="True">
                                             <Button x:Name="BtnCopyLaunchOpts" DockPanel.Dock="Right" Content="Копировать запуск" Style="{StaticResource SecondaryButton}" MinHeight="30" Padding="10,4" Margin="8,0,0,0" Click="BtnCopyLaunchOpts_Click"/>
-                                            <TextBox x:Name="TxtGameLaunchOpts" Style="{StaticResource DarkTextBox}" IsReadOnly="True" FontFamily="Cascadia Code, Consolas" FontSize="12"/>
+                                            <TextBox x:Name="TxtGameLaunchOpts" Style="{StaticResource DarkTextBox}" IsReadOnly="True" FontSize="12.5"/>
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>
